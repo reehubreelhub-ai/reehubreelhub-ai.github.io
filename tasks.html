@@ -45,7 +45,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, doc, setDoc, addDoc, serverTimestamp, increment, query, where }
+    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, addDoc, serverTimestamp, increment, query, where }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -61,27 +61,33 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    // Auth check
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         document.getElementById("lockMsg").style.display = "block";
         return;
       }
 
-      // ✅ User document yahin auto-create/ensure karein
-      await setDoc(doc(db, "users", user.uid), {
-        uid: user.uid,
-        name: user.displayName || user.email?.split("@")[0] || "User",
-        email: user.email || "",
-        photo: user.photoURL || "",
-        coins: increment(0), // agar nahi hai to 0, hai to waisa hi
-        todayEarn: increment(0),
-        totalEarn: increment(0),
-        weekEarn: increment(0)
-      }, { merge: true });
+      // ✅ Ensure user doc exists (create if missing)
+      const userRef = doc(db, "users", user.uid);
+      const userSnap = await getDoc(userRef);
+      if (!userSnap.exists()) {
+        await setDoc(userRef, {
+          uid: user.uid,
+          name: user.displayName || user.email?.split("@")[0] || "User",
+          email: user.email || "",
+          photo: user.photoURL || "",
+          coins: 0,
+          todayEarn: 0,
+          totalEarn: 0,
+          weekEarn: 0,
+          referralCode: "PP" + user.uid.slice(0, 6).toUpperCase(),
+          createdAt: serverTimestamp()
+        });
+      }
 
       document.getElementById("taskContent").style.display = "block";
       document.getElementById("bottomNav").style.display = "flex";
-
       loadTasks(user);
     });
 
@@ -92,7 +98,7 @@
         const snap = await getDocs(collection(db, "tasks"));
 
         if (snap.empty) {
-          list.innerHTML = "<div class='empty'>📭 Abhi koi task nahi hai.<br>Admin Panel se task add karein.</div>";
+          list.innerHTML = "<div class='empty'>📭 Abhi koi task nahi hai.</div>";
           return;
         }
 
@@ -102,6 +108,7 @@
           const task = d.data();
           const taskId = d.id;
 
+          // Check if user completed task
           let done = false;
           try {
             const doneQ = query(
@@ -112,9 +119,7 @@
             );
             const doneSnap = await getDocs(doneQ);
             done = !doneSnap.empty;
-          } catch (e) {
-            console.warn("Done check failed:", e.message);
-          }
+          } catch (e) {}
 
           const div = document.createElement("div");
           div.className = "task-card";
@@ -134,7 +139,7 @@
             btn.textContent = "⏳...";
 
             try {
-              // ✅ setDoc + merge use karo taaki document na ho to bhi ban jaye
+              // ✅ Coins add using setDoc + merge
               await setDoc(doc(db, "users", user.uid), {
                 coins: increment(task.reward),
                 todayEarn: increment(task.reward),
@@ -142,6 +147,7 @@
                 weekEarn: increment(task.reward)
               }, { merge: true });
 
+              // ✅ Add transaction
               await addDoc(collection(db, "transactions"), {
                 uid: user.uid,
                 taskId: taskId,
@@ -153,7 +159,7 @@
               });
 
               btn.textContent = "✅ Done";
-              alert(`🪙 ${task.reward} Coins add ho gaye!\n₹${(task.reward / 120).toFixed(2)} ke barabar.`);
+              alert(`🪙 ${task.reward} Coins add ho gaye!`);
             } catch (err) {
               alert("Error: " + err.message);
               btn.disabled = false;
@@ -164,7 +170,6 @@
           list.appendChild(div);
         }
       } catch (err) {
-        console.error("Load tasks error:", err);
         list.innerHTML = `<div class='empty'>❌ Error: ${err.message}</div>`;
       }
     }
