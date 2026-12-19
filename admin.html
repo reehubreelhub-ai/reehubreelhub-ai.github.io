@@ -24,6 +24,7 @@
     .item p { font-size: 13px; margin: 3px 0; }
     #loginBox { max-width: 350px; margin: 100px auto; background: white; padding: 25px; border-radius: 16px; text-align: center; }
     #adminContent { display: none; }
+    .delete-all-btn { background: #b71c1c; font-weight: bold; margin-bottom: 15px; }
   </style>
 </head>
 <body>
@@ -52,6 +53,7 @@
 
     <!-- Users -->
     <div id="users" class="section active">
+      <button class="delete-all-btn" id="deleteAllUsersBtn">🗑️ Delete All Users (Permanent)</button>
       <div id="userList"></div>
     </div>
 
@@ -100,7 +102,6 @@
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
 
-    // ✅ Admin Email (Exact)
     const ADMIN_EMAIL = "Reehubreelhub@gmail.com";
 
     const loginBox = document.getElementById("loginBox");
@@ -108,36 +109,28 @@
     const loginMsg = document.getElementById("loginMsg");
     const adminEmail = document.getElementById("adminEmail");
 
-    // 🔐 Login button
     document.getElementById("adminLoginBtn").addEventListener("click", async () => {
       loginMsg.textContent = "⏳ Google login ho raha hai...";
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (err) {
-        loginMsg.textContent = "Error: " + err.message;
-      }
+      try { await signInWithPopup(auth, provider); }
+      catch (err) { loginMsg.textContent = "Error: " + err.message; }
     });
 
-    // 🚪 Logout
     document.getElementById("logoutBtn").addEventListener("click", async () => {
       await signOut(auth);
       location.reload();
     });
 
-    // 🔍 Auth State Check
     onAuthStateChanged(auth, async (user) => {
       if (user) {
-        // Email ko lowercase karke compare karein taaki case mistake na ho
         if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
           loginBox.style.display = "none";
           adminContent.style.display = "block";
           adminEmail.textContent = user.email;
-
           loadUsers();
           loadTasks();
           loadWithdrawals();
         } else {
-          loginMsg.textContent = "⛔ Access Denied! Ye email admin nahi hai: " + user.email;
+          loginMsg.textContent = "⛔ Access Denied! " + user.email;
           await signOut(auth);
         }
       } else {
@@ -146,7 +139,6 @@
       }
     });
 
-    // Tab switch
     window.showTab = (name) => {
       document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
       document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
@@ -168,10 +160,40 @@
           <p>📧 ${u.email || ""}</p>
           <p>🪙 Coins: <b>${u.coins || 0}</b> (₹${((u.coins || 0) / 120).toFixed(2)})</p>
           <p>🔑 UID: <small>${u.uid}</small></p>
+          <button class="danger" data-del="${d.id}">Delete</button>
         `;
+        // Single user delete
+        div.querySelector("button").onclick = async () => {
+          if (confirm("Is user ko permanently delete karna hai?")) {
+            await deleteDoc(doc(db, "users", d.id));
+            alert("User deleted!");
+            loadUsers();
+          }
+        };
         list.appendChild(div);
       });
     }
+
+    // 🗑️ Delete All Users
+    document.getElementById("deleteAllUsersBtn").addEventListener("click", async () => {
+      const confirm1 = confirm("⚠️ Saare users permanently delete ho jayenge! Aage badhein?");
+      if (!confirm1) return;
+
+      const typeDelete = prompt("Confirm karne ke liye 'DELETE ALL' likhein:");
+      if (typeDelete !== "DELETE ALL") {
+        alert("Cancel kar diya (galat text)");
+        return;
+      }
+
+      const snap = await getDocs(collection(db, "users"));
+      let count = 0;
+      for (const d of snap.docs) {
+        await deleteDoc(doc(db, "users", d.id));
+        count++;
+      }
+      alert(`✅ ${count} users permanently delete ho gaye!`);
+      loadUsers();
+    });
 
     // 2️⃣ Add Task
     document.getElementById("addTaskBtn").addEventListener("click", async () => {
