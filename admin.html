@@ -39,7 +39,10 @@
   <!-- 🛠️ Admin Panel Content -->
   <div id="adminContent">
     <h2>🛠️ Admin Panel</h2>
-    <p style="font-size:12px;color:#666;margin-bottom:10px;">Logged in as: <b id="adminEmail"></b></p>
+    <p style="font-size:12px;color:#666;margin-bottom:10px;">
+      Logged in as: <b id="adminEmail"></b>
+      <button id="logoutBtn" style="width:auto;padding:4px 10px;margin-left:10px;background:#dc3545;">Logout</button>
+    </p>
 
     <div class="tabs">
       <button class="tab active" onclick="showTab('users')">👥 Users</button>
@@ -97,8 +100,8 @@
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
 
-    // 🔴 Admin Email (Yahi se login karega)
-    const ADMIN_EMAIL = "reelhub@gmail.com";
+    // ✅ Admin Email (Exact)
+    const ADMIN_EMAIL = "Reehubreelhub@gmail.com";
 
     const loginBox = document.getElementById("loginBox");
     const adminContent = document.getElementById("adminContent");
@@ -115,11 +118,17 @@
       }
     });
 
+    // 🚪 Logout
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await signOut(auth);
+      location.reload();
+    });
+
     // 🔍 Auth State Check
     onAuthStateChanged(auth, async (user) => {
       if (user) {
-        if (user.email === ADMIN_EMAIL) {
-          // ✅ Admin verified
+        // Email ko lowercase karke compare karein taaki case mistake na ho
+        if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
           loginBox.style.display = "none";
           adminContent.style.display = "block";
           adminEmail.textContent = user.email;
@@ -128,8 +137,7 @@
           loadTasks();
           loadWithdrawals();
         } else {
-          // ❌ Galat email
-          loginMsg.textContent = "⛔ Access Denied! Sirf admin email allowed hai.";
+          loginMsg.textContent = "⛔ Access Denied! Ye email admin nahi hai: " + user.email;
           await signOut(auth);
         }
       } else {
