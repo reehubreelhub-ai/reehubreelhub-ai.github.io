@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PaisaPay - Admin Panel</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 15px; padding-bottom: 40px; }
+    h2 { color: #dc3545; margin-bottom: 15px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 15px; }
+    .tab { flex: 1; padding: 10px; background: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    .tab.active { background: #1e88e5; color: white; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    input, select, button { width: 100%; padding: 10px; margin: 6px 0; border-radius: 8px; border: 1px solid #ccc; font-size: 14px; }
+    button { background: #1e88e5; color: white; border: none; cursor: pointer; }
+    button.danger { background: #dc3545; }
+    button.success { background: #28a745; }
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; }
+    .item { background: white; padding: 12px; border-radius: 10px; margin-bottom: 10px; }
+    .item p { font-size: 13px; margin: 3px 0; }
+  </style>
+</head>
+<body>
+  <h2>🛠️ Admin Panel</h2>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('users')">👥 Users</button>
+    <button class="tab" onclick="showTab('tasks')">📋 Tasks</button>
+    <button class="tab" onclick="showTab('withdrawals')">💸 Withdrawals</button>
+  </div>
+
+  <!-- Users -->
+  <div id="users" class="section active">
+    <div id="userList"></div>
+  </div>
+
+  <!-- Tasks -->
+  <div id="tasks" class="section">
+    <div class="card">
+      <h4>➕ Naya Task Add Karein</h4>
+      <input id="tTitle" placeholder="Task Title (e.g. Watch Video)" />
+      <input id="tDesc" placeholder="Description" />
+      <input id="tReward" type="number" placeholder="Reward in Coins (e.g. 120)" />
+      <select id="tType">
+        <option value="ad">Video Ad</option>
+        <option value="survey">Survey</option>
+        <option value="checkin">Daily Check-in</option>
+        <option value="custom">Custom</option>
+      </select>
+      <button id="addTaskBtn">Add Task</button>
+    </div>
+    <div id="taskList"></div>
+  </div>
+
+  <!-- Withdrawals -->
+  <div id="withdrawals" class="section">
+    <div id="wdList"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, doc, updateDoc, deleteDoc, addDoc, increment, serverTimestamp, query, orderBy }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC6421R1kr0jYwUJFbjB2YzIerlJw_cdLc",
+      authDomain: "reelhub-24616.firebaseapp.com",
+      projectId: "reelhub-24616",
+      storageBucket: "reelhub-24616.appspot.com",
+      messagingSenderId: "397521504045",
+      appId: "1:397521504045:web:bf6d3652a7375fd632b5a4"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // 🔴 Yahan apna Admin UID daalein (Firebase Console → Authentication → Users)
+    const ADMIN_UID = "YOUR_ADMIN_UID_HERE";
+
+    const savedUser = JSON.parse(localStorage.getItem("paisapay_user") || "null");
+    if (!savedUser || savedUser.uid !== ADMIN_UID) {
+      document.body.innerHTML = "<h2 style='color:red;text-align:center;margin-top:50px;'>⛔ Access Denied<br>Sirf Admin ke liye</h2>";
+      throw new Error("Not admin");
+    }
+
+    // Tab switch
+    window.showTab = (name) => {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.querySelector(`.tab[onclick="showTab('${name}')"]`).classList.add("active");
+      document.getElementById(name).classList.add("active");
+    };
+
+    // 1️⃣ Load Users
+    async function loadUsers() {
+      const list = document.getElementById("userList");
+      list.innerHTML = "";
+      const snap = await getDocs(collection(db, "users"));
+      snap.forEach(d => {
+        const u = d.data();
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <p><b>${u.name || "User"}</b></p>
+          <p>📧 ${u.email || ""}</p>
+          <p>🪙 Coins: <b>${u.coins || 0}</b> (₹${((u.coins || 0) / 120).toFixed(2)})</p>
+          <p>🔑 UID: <small>${u.uid}</small></p>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    // 2️⃣ Add Task
+    document.getElementById("addTaskBtn").addEventListener("click", async () => {
+      const title = document.getElementById("tTitle").value.trim();
+      const desc = document.getElementById("tDesc").value.trim();
+      const reward = parseInt(document.getElementById("tReward").value);
+      const type = document.getElementById("tType").value;
+
+      if (!title || !desc || !reward) return alert("Sab fields bharein");
+
+      await addDoc(collection(db, "tasks"), {
+        title, desc, reward, type, active: true, createdAt: serverTimestamp()
+      });
+      alert("✅ Task add ho gaya!");
+      document.getElementById("tTitle").value = "";
+      document.getElementById("tDesc").value = "";
+      document.getElementById("tReward").value = "";
+      loadTasks();
+    });
+
+    // Load Tasks
+    async function loadTasks() {
+      const list = document.getElementById("taskList");
+      list.innerHTML = "";
+      const q = query(collection(db, "tasks"), orderBy("createdAt", "desc"));
+      const snap = await getDocs(q);
+      snap.forEach(d => {
+        const t = d.data();
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <p><b>${t.title}</b> (${t.type})</p>
+          <p>${t.desc}</p>
+          <p>🪙 Reward: ${t.reward} Coins</p>
+          <button class="danger" data-id="${d.id}">Delete</button>
+        `;
+        div.querySelector("button").onclick = async () => {
+          if (confirm("Delete task?")) {
+            await deleteDoc(doc(db, "tasks", d.id));
+            loadTasks();
+          }
+        };
+        list.appendChild(div);
+      });
+    }
+
+    // 3️⃣ Load Withdrawals
+    async function loadWithdrawals() {
+      const list = document.getElementById("wdList");
+      list.innerHTML = "";
+      const q = query(collection(db, "withdrawals"), orderBy("createdAt", "desc"));
+      const snap = await getDocs(q);
+      snap.forEach(d => {
+        const w = d.data();
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <p><b>${w.name}</b> (${w.email})</p>
+          <p>🪙 ${w.coins} Coins (₹${(w.coins / 120).toFixed(2)})</p>
+          <p>💳 Method: <b>${w.method}</b></p>
+          <p>📝 Details: ${w.details}</p>
+          <p>Status: <b>${w.status}</b></p>
+          ${w.status === "pending" ? `
+            <div class="row">
+              <button class="success" data-act="approve" data-id="${d.id}">Approve</button>
+              <button class="danger" data-act="reject" data-id="${d.id}">Reject</button>
+            </div>
+          ` : ""}
+        `;
+        if (w.status === "pending") {
+          div.querySelectorAll("button").forEach(btn => {
+            btn.onclick = async () => {
+              const act = btn.dataset.act;
+              if (act === "approve") {
+                await updateDoc(doc(db, "withdrawals", d.id), { status: "approved" });
+                alert("✅ Approved!");
+              } else {
+                await updateDoc(doc(db, "users", w.uid), { coins: increment(w.coins) });
+                await updateDoc(doc(db, "withdrawals", d.id), { status: "rejected" });
+                alert("❌ Rejected & Coins refunded!");
+              }
+              loadWithdrawals();
+            };
+          });
+        }
+        list.appendChild(div);
+      });
+    }
+
+    // Load all on start
+    loadUsers();
+    loadTasks();
+    loadWithdrawals();
+  </script>
+</body>
+</html>
