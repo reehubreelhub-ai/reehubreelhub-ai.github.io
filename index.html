@@ -38,7 +38,7 @@
     .spin-section h3 { font-size: 17px; font-weight: bold; margin-bottom: 5px; color: #333; }
     .spin-section p.sub { font-size: 12px; color: #888; margin-bottom: 15px; }
     .spin-info { font-size: 13px; color: #1e88e5; font-weight: bold; margin-bottom: 12px; }
-    .wheel-container { position: relative; width: 260px; height: 260px; margin: 0 auto 15px; }
+    .wheel-container { position: relative; width: 240px; height: 240px; margin: 0 auto 15px; }
     #wheelCanvas { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 6px 20px rgba(0,0,0,0.2), 0 0 0 6px #fff, 0 0 0 10px #1e88e5; transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99); }
     .pointer { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); font-size: 32px; z-index: 10; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.3)); }
     .spin-btn { background: linear-gradient(135deg, #ffb300, #ff6f00); color: white; border: none; padding: 14px 30px; border-radius: 30px; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 5px 15px rgba(255,111,0,0.4); display: inline-flex; align-items: center; gap: 8px; transition: transform 0.2s; }
@@ -88,14 +88,15 @@
 </head>
 <body>
 
-  <!-- Loading message (taaki blank na dikhe) -->
+  <!-- Loading Screen -->
   <div id="loading" class="loading">⏳ App load ho raha hai...</div>
 
-  <!-- Lock message -->
+  <!-- Login Check -->
   <div id="lockMsg" class="lock-msg" style="display:none;">
     ⛔ Pehle login karein<br><br><a href="auth.html">Login Page</a>
   </div>
 
+  <!-- Main Home Content -->
   <div id="homeContent" style="display:none;">
 
     <div class="top-bar">
@@ -189,6 +190,10 @@
     <a href="profile.html" class="nav-item"><span class="icon">👤</span>Profile</a>
   </div>
 
+  <!-- Adsterra Scripts (placed at end so page load na roke) -->
+  <script data-cfasync="false" src="https://abscloud.org/1/a80d0a50d9928dc04f23d4fe42d521a9"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/17879ba9e242066a67aa63f8fde89504"></script>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -220,7 +225,7 @@
     let currentAngle = 0;
     let isSpinning = false;
 
-    // ⏳ Loading hatao aur auth check karo
+    // Auth check with safety
     onAuthStateChanged(auth, async (user) => {
       document.getElementById("loading").style.display = "none";
 
@@ -266,6 +271,7 @@
         }
       } catch (err) {
         console.error("loadData error:", err);
+        updateUI(0);
       }
     }
 
@@ -275,7 +281,7 @@
       document.getElementById("rupee").textContent = (coins / COINS_PER_RUPEE).toFixed(2);
     }
 
-    // Special Link
+    // Special Link Click
     document.getElementById("specialLinkBox").addEventListener("click", async () => {
       window.open(SHORTUN_LINK, "_blank");
       try {
