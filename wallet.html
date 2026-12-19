@@ -5,73 +5,170 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PaisaPay - Wallet</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 15px 15px 80px; }
-    h2 { color: #1e88e5; margin-bottom: 15px; }
-    .balance-box { background: linear-gradient(135deg, #1e88e5, #0d47a1); color: white; padding: 25px; border-radius: 16px; text-align: center; margin-bottom: 15px; }
-    .balance-box p { font-size: 13px; opacity: 0.9; }
-    .balance-box h1 { font-size: 36px; margin: 5px 0; }
-    .balance-box .rupee { font-size: 16px; opacity: 0.9; }
-    .withdraw-box { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; }
-    .withdraw-box h4 { margin-bottom: 8px; }
-    .withdraw-box input, .withdraw-box select { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; }
-    .withdraw-box button { width: 100%; padding: 12px; background: #1e88e5; color: white; border: none; border-radius: 8px; cursor: pointer; }
-    .withdraw-box button:disabled { background: #ccc; }
-    .hint { font-size: 11px; color: #888; margin-top: 5px; }
-    .txn-item { display: flex; justify-content: space-between; padding: 10px; background: white; border-radius: 8px; margin-bottom: 8px; }
-    .txn-item .amount { font-weight: bold; }
-    .txn-item .credit { color: #28a745; }
-    .txn-item .debit { color: #dc3545; }
-    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; justify-content: space-around; padding: 10px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); max-width: 500px; margin: 0 auto; }
-    .nav-item { text-align: center; font-size: 11px; color: #888; text-decoration: none; }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { background: #f4f6fa; padding: 15px 15px 80px; color: #1a1a1a; }
+
+    /* Header */
+    .wallet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .wallet-header h1 { font-size: 22px; font-weight: bold; }
+    .wallet-header p { font-size: 13px; color: #666; margin-top: 2px; }
+    .wallet-icons { display: flex; gap: 8px; }
+    .icon-box { background: #e8effc; padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+    .icon-box.blue { background: #dbe7ff; color: #1e88e5; font-size: 20px; }
+
+    /* Main Card */
+    .main-card { background: white; border-radius: 18px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); }
+    .main-card h2 { font-size: 19px; margin-bottom: 5px; }
+    .main-card .sub { font-size: 13px; color: #777; margin-bottom: 18px; }
+
+    /* Withdrawal Grid */
+    .withdraw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .method-card {
+      background: #fff; border: 1px solid #eef0f4; border-radius: 18px;
+      padding: 18px 10px; text-align: center; cursor: pointer;
+      transition: all 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .method-card:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.08); }
+    .method-card.active { border: 2px solid #1e88e5; background: #f0f7ff; }
+    .method-icon {
+      width: 60px; height: 60px; margin: 0 auto 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px; border-radius: 14px;
+    }
+    .bg-green { background: #e7f7ef; }
+    .bg-orange { background: #fff4e0; }
+    .bg-pink { background: #fdeaf4; }
+    .bg-purple { background: #efe7fd; }
+    .bg-yellow { background: #fff8dc; }
+    .method-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+    .method-card p { font-size: 12px; color: #888; }
+
+    /* Withdraw Form */
+    .withdraw-form { margin-top: 20px; background: white; padding: 18px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); display: none; }
+    .withdraw-form h3 { margin-bottom: 10px; font-size: 16px; }
+    .withdraw-form input {
+      width: 100%; padding: 12px; margin: 6px 0 10px;
+      border: 1px solid #ddd; border-radius: 10px; font-size: 14px;
+    }
+    .withdraw-form button {
+      width: 100%; padding: 13px; background: #1e88e5; color: white;
+      border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer;
+    }
+    .withdraw-form .hint { font-size: 11px; color: #888; text-align: center; margin-top: 8px; }
+
+    /* Balance bar */
+    .balance-bar { background: linear-gradient(135deg, #1e88e5, #0d47a1); color: white; padding: 18px; border-radius: 18px; text-align: center; margin-bottom: 18px; }
+    .balance-bar p { font-size: 13px; opacity: 0.9; }
+    .balance-bar h1 { font-size: 30px; margin: 4px 0; }
+    .balance-bar .rupee { font-size: 14px; opacity: 0.9; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: white;
+      display: flex; justify-content: space-around; padding: 8px 0;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.08); max-width: 500px; margin: 0 auto;
+    }
+    .nav-item { text-align: center; font-size: 11px; color: #888; text-decoration: none; flex: 1; padding: 5px 0; }
     .nav-item.active { color: #1e88e5; font-weight: bold; }
-    .nav-item .icon { font-size: 20px; display: block; }
+    .nav-item .icon { font-size: 22px; display: block; margin-bottom: 2px; }
+
     .lock-msg { text-align: center; padding: 50px 20px; color: #dc3545; }
     .lock-msg a { color: #1e88e5; font-weight: bold; }
   </style>
 </head>
 <body>
+
   <div id="lockMsg" class="lock-msg" style="display:none;">
     ⛔ Pehle login karein<br><br><a href="auth.html">Login Page</a>
   </div>
+
   <div id="walletContent" style="display:none;">
-    <h2>💰 Wallet</h2>
-    <div class="balance-box">
+
+    <!-- Header -->
+    <div class="wallet-header">
+      <div>
+        <h1>Your Balance</h1>
+        <p>Manage your earnings</p>
+      </div>
+      <div class="wallet-icons">
+        <div class="icon-box">🇮🇳 IN</div>
+        <div class="icon-box blue">👛</div>
+      </div>
+    </div>
+
+    <!-- Balance -->
+    <div class="balance-bar">
       <p>Available Coins</p>
       <h1>🪙 <span id="coins">0</span></h1>
       <div class="rupee">≈ ₹<span id="rupee">0.00</span> (1200 Coins = ₹10)</div>
     </div>
 
-    <div class="withdraw-box">
-      <h4>Withdraw</h4>
-      <select id="method">
-        <option value="UPI">UPI</option>
-        <option value="Bank Transfer">Bank Transfer</option>
-        <option value="PhonePe Gift Card">PhonePe Gift Card</option>
-        <option value="Google Redeem Code">Google Redeem Code</option>
-        <option value="Amazon Pay / Flipkart Gift Card">Amazon Pay / Flipkart Gift Card</option>
-      </select>
-      <input type="text" id="details" placeholder="UPI ID / Bank Details / Gift Card Email" />
-      <input type="number" id="coinsInput" placeholder="Coins (min 1200)" />
-      <button id="withdrawBtn">Withdraw Request</button>
-      <p class="hint">Min: 1200 Coins (₹10) | 120 Coins = ₹1</p>
+    <!-- Withdrawal Methods -->
+    <div class="main-card">
+      <h2>Withdrawal Method</h2>
+      <p class="sub">Select your preferred payment method</p>
+
+      <div class="withdraw-grid">
+        <!-- Google Play -->
+        <div class="method-card" onclick="selectMethod('Google Play Gift Card', 1200)">
+          <div class="method-icon bg-green">▶️</div>
+          <h3>Google Play</h3>
+          <p>Min: 1,200</p>
+        </div>
+
+        <!-- Amazon Pay -->
+        <div class="method-card" onclick="selectMethod('Amazon Pay Gift Card', 1200)">
+          <div class="method-icon bg-orange">📦</div>
+          <h3>Amazon Pay</h3>
+          <p>Min: 1,200</p>
+        </div>
+
+        <!-- UPI -->
+        <div class="method-card" onclick="selectMethod('UPI', 6500)">
+          <div class="method-icon bg-pink">📲</div>
+          <h3>UPI</h3>
+          <p>Min: 6,500</p>
+        </div>
+
+        <!-- PhonePe Gift Card -->
+        <div class="method-card" onclick="selectMethod('PhonePe Gift Card', 55000)">
+          <div class="method-icon bg-purple">🎁</div>
+          <h3>PhonePe Gift Card</h3>
+          <p>Min: 55,000</p>
+        </div>
+
+        <!-- Flipkart -->
+        <div class="method-card" onclick="selectMethod('Flipkart Gift Card', 6000)">
+          <div class="method-icon bg-yellow">🛒</div>
+          <h3>Flipkart</h3>
+          <p>Min: 6,000</p>
+        </div>
+      </div>
     </div>
 
-    <h4 style="margin-bottom:10px;">Transaction History</h4>
-    <div id="txnList"></div>
+    <!-- Withdraw Form (opens on card click) -->
+    <div id="withdrawForm" class="withdraw-form">
+      <h3 id="formTitle">Withdraw</h3>
+      <input type="text" id="details" placeholder="UPI ID / Email / Phone" />
+      <input type="number" id="coinsInput" placeholder="Coins" />
+      <button id="submitWithdraw">Request Withdraw</button>
+      <p class="hint" id="minHint">Minimum coins will show here</p>
+    </div>
+
   </div>
 
+  <!-- Bottom Nav -->
   <div class="bottom-nav" id="bottomNav" style="display:none;">
     <a href="index.html" class="nav-item"><span class="icon">🏠</span>Home</a>
     <a href="tasks.html" class="nav-item"><span class="icon">📋</span>Tasks</a>
-    <a href="leaderboard.html" class="nav-item"><span class="icon">🏆</span>Leaderboard</a>
+    <a href="leaderboard.html" class="nav-item"><span class="icon">🏆</span>Community</a>
     <a href="wallet.html" class="nav-item active"><span class="icon">💰</span>Wallet</a>
     <a href="profile.html" class="nav-item"><span class="icon">👤</span>Profile</a>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getFirestore, doc, getDoc, updateDoc, increment, collection, addDoc, serverTimestamp, query, where, getDocs }
+    import { getFirestore, doc, getDoc, updateDoc, increment, collection, addDoc, serverTimestamp }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -85,63 +182,71 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+    let currentUser = null;
+    let selectedMethod = "";
+    let selectedMin = 1200;
 
-    const savedUser = JSON.parse(localStorage.getItem("paisapay_user") || "null");
-    if (!savedUser) {
-      document.getElementById("lockMsg").style.display = "block";
-    } else {
+    (async () => {
+      currentUser = JSON.parse(localStorage.getItem("paisapay_user") || "null");
+      if (!currentUser) {
+        document.getElementById("lockMsg").style.display = "block";
+        return;
+      }
       document.getElementById("walletContent").style.display = "block";
       document.getElementById("bottomNav").style.display = "flex";
-      loadWallet(savedUser);
-    }
 
-    async function loadWallet(user) {
-      const snap = await getDoc(doc(db, "users", user.uid));
+      // Balance load
+      const snap = await getDoc(doc(db, "users", currentUser.uid));
       if (snap.exists()) {
         const c = snap.data().coins || 0;
         document.getElementById("coins").textContent = c;
         document.getElementById("rupee").textContent = (c / 120).toFixed(2);
       }
+    })();
 
-      const q = query(collection(db, "transactions"), where("uid", "==", user.uid));
-      const txSnap = await getDocs(q);
-      const list = document.getElementById("txnList");
-      list.innerHTML = "";
-      txSnap.forEach(d => {
-        const t = d.data();
-        const div = document.createElement("div");
-        div.className = "txn-item";
-        div.innerHTML = `
-          <span>${t.type === "withdraw" ? "Withdraw" : "Task Reward"}</span>
-          <span class="amount ${t.type === "withdraw" ? "debit" : "credit"}">
-            ${t.type === "withdraw" ? "-" : "+"}🪙 ${t.amount}
-          </span>
-        `;
-        list.appendChild(div);
-      });
-    }
+    // Select method
+    window.selectMethod = (name, min) => {
+      selectedMethod = name;
+      selectedMin = min;
 
-    document.getElementById("withdrawBtn").addEventListener("click", async () => {
-      const method = document.getElementById("method").value;
+      // Highlight selected card
+      document.querySelectorAll(".method-card").forEach(c => c.classList.remove("active"));
+      event.currentTarget.classList.add("active");
+
+      document.getElementById("withdrawForm").style.display = "block";
+      document.getElementById("formTitle").textContent = "Withdraw via " + name;
+      document.getElementById("minHint").textContent = `Minimum ${min} Coins (₹${(min / 120).toFixed(2)})`;
+      document.getElementById("coinsInput").placeholder = `Coins (min ${min})`;
+      document.getElementById("coinsInput").value = "";
+    };
+
+    // Submit
+    document.getElementById("submitWithdraw").addEventListener("click", async () => {
       const details = document.getElementById("details").value.trim();
       const coins = parseInt(document.getElementById("coinsInput").value);
 
-      if (!details || !coins) return alert("Details aur Coins daalein");
-      if (coins < 1200) return alert("Minimum 1200 Coins (₹10) withdraw kar sakte hain");
+      if (!selectedMethod) return alert("Pehle method select karein");
+      if (!details || !coins) return alert("Details aur coins daalein");
+      if (coins < selectedMin) return alert(`Minimum ${selectedMin} coins chahiye`);
 
-      const userRef = doc(db, "users", savedUser.uid);
+      const userRef = doc(db, "users", currentUser.uid);
       const snap = await getDoc(userRef);
       const bal = snap.data().coins || 0;
       if (coins > bal) return alert("Aapke paas itne coins nahi hain");
 
       await updateDoc(userRef, { coins: increment(-coins) });
       await addDoc(collection(db, "withdrawals"), {
-        uid: savedUser.uid, name: savedUser.name, email: savedUser.email,
-        coins, method, details, status: "pending", createdAt: serverTimestamp()
+        uid: currentUser.uid,
+        name: currentUser.name,
+        email: currentUser.email,
+        coins, method: selectedMethod,
+        details, status: "pending",
+        createdAt: serverTimestamp()
       });
       await addDoc(collection(db, "transactions"), {
-        uid: savedUser.uid, amount: coins, type: "withdraw",
-        status: "pending", createdAt: serverTimestamp()
+        uid: currentUser.uid, amount: coins,
+        type: "withdraw", status: "pending",
+        createdAt: serverTimestamp()
       });
       alert("✅ Withdrawal request bhej di gayi!");
       location.reload();
