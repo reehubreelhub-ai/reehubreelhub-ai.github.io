@@ -4,10 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PaisaPay - Home</title>
-
-  <!-- ✅ Adsterra Popunder Script -->
-  <script data-cfasync="false" src="https://abscloud.org/1/a80d0a50d9928dc04f23d4fe42d521a9"></script>
-
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
     body { background: #f4f6fa; padding-bottom: 80px; color: #1a1a1a; }
@@ -33,30 +29,11 @@
     .balance-card h1 { font-size: 36px; margin: 5px 0; }
     .balance-card .rupee { font-size: 14px; opacity: 0.9; }
 
-    /* Special Link Box */
-    .special-link-box {
-      margin: 0 15px 15px;
-      background: linear-gradient(135deg, #ff416c, #ff4b2b);
-      color: white;
-      border-radius: 18px;
-      padding: 18px;
-      text-align: center;
-      box-shadow: 0 4px 12px rgba(255,65,108,0.3);
-      cursor: pointer;
-    }
+    .special-link-box { margin: 0 15px 15px; background: linear-gradient(135deg, #ff416c, #ff4b2b); color: white; border-radius: 18px; padding: 18px; text-align: center; box-shadow: 0 4px 12px rgba(255,65,108,0.3); cursor: pointer; }
     .special-link-box h3 { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
     .special-link-box p { font-size: 13px; opacity: 0.95; }
-    .special-link-box .reward-badge {
-      background: rgba(255,255,255,0.25);
-      padding: 6px 14px;
-      border-radius: 20px;
-      display: inline-block;
-      margin-top: 10px;
-      font-weight: bold;
-      font-size: 14px;
-    }
+    .special-link-box .reward-badge { background: rgba(255,255,255,0.25); padding: 6px 14px; border-radius: 20px; display: inline-block; margin-top: 10px; font-weight: bold; font-size: 14px; }
 
-    /* Spin Section */
     .spin-section { margin: 0 15px 15px; background: white; border-radius: 18px; padding: 20px 15px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
     .spin-section h3 { font-size: 17px; font-weight: bold; margin-bottom: 5px; color: #333; }
     .spin-section p.sub { font-size: 12px; color: #888; margin-bottom: 15px; }
@@ -69,7 +46,6 @@
     .spin-btn:disabled { background: #ccc; box-shadow: none; cursor: not-allowed; }
     .spin-result { margin-top: 12px; font-size: 15px; font-weight: bold; color: #28a745; min-height: 20px; }
 
-    /* Redeem Box */
     .redeem-box { margin: 0 15px 15px; background: linear-gradient(135deg, #10b981, #059669); color: white; border-radius: 18px; padding: 18px; box-shadow: 0 4px 12px rgba(16,185,129,0.3); }
     .redeem-box h3 { font-size: 16px; font-weight: bold; margin-bottom: 4px; }
     .redeem-box p { font-size: 11px; opacity: 0.9; margin-bottom: 12px; }
@@ -80,7 +56,6 @@
     .redeem-msg.ok { color: #d1fae5; }
     .redeem-msg.err { color: #fecaca; }
 
-    /* Daily Gift + Telegram */
     .action-row { display: flex; gap: 12px; padding: 0 15px 15px; }
     .gift-btn { flex: 1; background: linear-gradient(135deg, #28a745, #1e7e34); color: white; border: none; border-radius: 16px; padding: 16px 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; box-shadow: 0 4px 10px rgba(40,167,69,0.25); }
     .gift-btn .icon { font-size: 28px; margin-bottom: 5px; }
@@ -108,13 +83,15 @@
 
     .lock-msg { text-align: center; padding: 50px 20px; color: #dc3545; }
     .lock-msg a { color: #1e88e5; font-weight: bold; }
+    .loading { text-align: center; padding: 50px 20px; color: #1e88e5; font-weight: bold; }
   </style>
 </head>
 <body>
 
-  <!-- ✅ Adsterra Social Bar Script -->
-  <script data-cfasync="false" src="https://bauval.org/14/17879ba9e242066a67aa63f8fde89504"></script>
+  <!-- Loading message (taaki blank na dikhe) -->
+  <div id="loading" class="loading">⏳ App load ho raha hai...</div>
 
+  <!-- Lock message -->
   <div id="lockMsg" class="lock-msg" style="display:none;">
     ⛔ Pehle login karein<br><br><a href="auth.html">Login Page</a>
   </div>
@@ -123,7 +100,7 @@
 
     <div class="top-bar">
       <div class="user-greet">
-        <img id="userPhoto" src="" />
+        <img id="userPhoto" src="https://via.placeholder.com/45" />
         <div>
           <h3 id="userName">User</h3>
           <p id="userEmail">email</p>
@@ -151,14 +128,12 @@
       <div class="rupee">≈ ₹<span id="rupee">0.00</span> (1200 Coins = ₹10)</div>
     </div>
 
-    <!-- ✅ Shortun Special Link Box -->
     <div class="special-link-box" id="specialLinkBox">
       <h3>🔥 One Click 10 Coin</h3>
       <p>Link par click karo aur 20 Coins payein!</p>
       <div class="reward-badge">🎁 +20 Coins</div>
     </div>
 
-    <!-- 🎡 SPIN WHEEL -->
     <div class="spin-section">
       <h3>🎡 Spin & Win</h3>
       <p class="sub">Har spin par coins jeetein!</p>
@@ -171,7 +146,6 @@
       <div class="spin-result" id="spinResult"></div>
     </div>
 
-    <!-- 🎟️ REDEEM CODE BOX -->
     <div class="redeem-box">
       <h3>🎟️ Redeem Code</h3>
       <p>Code enter karein aur coins payein!</p>
@@ -182,7 +156,6 @@
       <div class="redeem-msg" id="redeemMsg"></div>
     </div>
 
-    <!-- Daily Gift + Telegram -->
     <div class="action-row">
       <button class="gift-btn" id="dailyGiftBtn">
         <span class="icon">🎁</span>
@@ -196,7 +169,6 @@
       </a>
     </div>
 
-    <!-- Quick Actions -->
     <div class="section">
       <h3>Quick Actions</h3>
       <div class="quick-actions">
@@ -210,7 +182,7 @@
   </div>
 
   <div class="bottom-nav" id="bottomNav" style="display:none;">
-    <a href="home.html" class="nav-item active"><span class="icon">🏠</span>Home</a>
+    <a href="index.html" class="nav-item active"><span class="icon">🏠</span>Home</a>
     <a href="tasks.html" class="nav-item"><span class="icon">📋</span>Tasks</a>
     <a href="leaderboard.html" class="nav-item"><span class="icon">🏆</span>Community</a>
     <a href="wallet.html" class="nav-item"><span class="icon">💰</span>Wallet</a>
@@ -220,7 +192,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, addDoc, collection, serverTimestamp, query, where, getDocs }
+    import { getFirestore, doc, getDoc, setDoc, increment, addDoc, collection, serverTimestamp, query, where, getDocs, updateDoc }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -241,8 +213,6 @@
     const SPIN_AMOUNTS = [100, 250, 300, 400, 600, 150];
     const SPIN_COLORS = ["#FF6B6B", "#4ECDC4", "#FFD93D", "#A78BFA", "#F97316", "#10B981"];
     const MAX_SPINS = 3;
-
-    // Shortun config
     const SHORTUN_LINK = "https://shortun.com/ANlQ";
     const SHORTUN_REWARD = 20;
 
@@ -250,11 +220,15 @@
     let currentAngle = 0;
     let isSpinning = false;
 
+    // ⏳ Loading hatao aur auth check karo
     onAuthStateChanged(auth, async (user) => {
+      document.getElementById("loading").style.display = "none";
+
       if (!user) {
         document.getElementById("lockMsg").style.display = "block";
         return;
       }
+
       currentUser = {
         uid: user.uid,
         name: user.displayName || user.email?.split("@")[0] || "User",
@@ -262,6 +236,7 @@
         photo: user.photoURL || ""
       };
       localStorage.setItem("paisapay_user", JSON.stringify(currentUser));
+
       document.getElementById("homeContent").style.display = "block";
       document.getElementById("bottomNav").style.display = "flex";
       document.getElementById("userName").textContent = currentUser.name;
@@ -275,18 +250,22 @@
     });
 
     async function loadData() {
-      const userRef = doc(db, "users", currentUser.uid);
-      const snap = await getDoc(userRef);
-      if (!snap.exists()) {
-        await setDoc(userRef, {
-          uid: currentUser.uid, name: currentUser.name, email: currentUser.email,
-          phone: "", photo: currentUser.photo,
-          coins: 0, todayEarn: 0, totalEarn: 0, weekEarn: 0,
-          spinsLeft: MAX_SPINS, createdAt: serverTimestamp()
-        });
-        updateUI(0);
-      } else {
-        updateUI(snap.data().coins || 0);
+      try {
+        const userRef = doc(db, "users", currentUser.uid);
+        const snap = await getDoc(userRef);
+        if (!snap.exists()) {
+          await setDoc(userRef, {
+            uid: currentUser.uid, name: currentUser.name, email: currentUser.email,
+            phone: "", photo: currentUser.photo,
+            coins: 0, todayEarn: 0, totalEarn: 0, weekEarn: 0,
+            spinsLeft: MAX_SPINS, createdAt: serverTimestamp()
+          });
+          updateUI(0);
+        } else {
+          updateUI(snap.data().coins || 0);
+        }
+      } catch (err) {
+        console.error("loadData error:", err);
       }
     }
 
@@ -296,7 +275,7 @@
       document.getElementById("rupee").textContent = (coins / COINS_PER_RUPEE).toFixed(2);
     }
 
-    // Special Link Click
+    // Special Link
     document.getElementById("specialLinkBox").addEventListener("click", async () => {
       window.open(SHORTUN_LINK, "_blank");
       try {
@@ -306,20 +285,13 @@
           totalEarn: increment(SHORTUN_REWARD),
           weekEarn: increment(SHORTUN_REWARD)
         }, { merge: true });
-
         await addDoc(collection(db, "transactions"), {
-          uid: currentUser.uid,
-          amount: SHORTUN_REWARD,
-          type: "special_link",
-          status: "completed",
-          createdAt: serverTimestamp()
+          uid: currentUser.uid, amount: SHORTUN_REWARD,
+          type: "special_link", status: "completed", createdAt: serverTimestamp()
         });
-
         alert(`🎉 Aapko ${SHORTUN_REWARD} Coins mil gaye!`);
         await loadData();
-      } catch (err) {
-        alert("Error: " + err.message);
-      }
+      } catch (err) { alert("Error: " + err.message); }
     });
 
     function drawWheel() {
@@ -404,4 +376,128 @@
           }, { merge: true });
           await addDoc(collection(db, "transactions"), {
             uid: currentUser.uid, amount: wonAmount, type: "spin",
-            status: "completed",
+            status: "completed", createdAt: serverTimestamp()
+          });
+          await loadData();
+          await loadSpins();
+          alert(`🎉 Aapne jeete ${wonAmount} Coins (₹${(wonAmount / 120).toFixed(2)})!`);
+        } catch (err) { alert("Error: " + err.message); }
+        isSpinning = false;
+      }, 4200);
+    });
+
+    document.getElementById("redeemBtn").addEventListener("click", async () => {
+      const input = document.getElementById("redeemInput");
+      const msg = document.getElementById("redeemMsg");
+      const code = input.value.trim().toUpperCase();
+
+      if (!code) {
+        msg.className = "redeem-msg err";
+        msg.textContent = "❌ Code daalein";
+        return;
+      }
+
+      msg.className = "redeem-msg";
+      msg.textContent = "⏳ Checking...";
+
+      try {
+        const q = query(collection(db, "redeemCodes"), where("code", "==", code));
+        const snap = await getDocs(q);
+
+        if (snap.empty) {
+          msg.className = "redeem-msg err";
+          msg.textContent = "❌ Galat code!";
+          return;
+        }
+
+        const docRef = snap.docs[0].ref;
+        const codeData = snap.docs[0].data();
+        const usedBy = codeData.usedBy || [];
+
+        if (usedBy.includes(currentUser.uid)) {
+          msg.className = "redeem-msg err";
+          msg.textContent = "❌ Aap ye code pehle use kar chuke hain!";
+          return;
+        }
+
+        if (codeData.limit > 0 && (codeData.usedCount || 0) >= codeData.limit) {
+          msg.className = "redeem-msg err";
+          msg.textContent = "❌ Ye code ki limit khatam ho gayi!";
+          return;
+        }
+
+        await updateDoc(docRef, {
+          usedCount: increment(1),
+          usedBy: [...usedBy, currentUser.uid]
+        });
+
+        await setDoc(doc(db, "users", currentUser.uid), {
+          coins: increment(codeData.coins),
+          todayEarn: increment(codeData.coins),
+          totalEarn: increment(codeData.coins),
+          weekEarn: increment(codeData.coins)
+        }, { merge: true });
+
+        await addDoc(collection(db, "transactions"), {
+          uid: currentUser.uid, amount: codeData.coins,
+          type: "redeem", code: code, status: "completed",
+          createdAt: serverTimestamp()
+        });
+
+        msg.className = "redeem-msg ok";
+        msg.textContent = `✅ ${codeData.coins} Coins add ho gaye!`;
+        input.value = "";
+        await loadData();
+
+      } catch (err) {
+        msg.className = "redeem-msg err";
+        msg.textContent = "❌ Error: " + err.message;
+      }
+    });
+
+    function checkDailyGift() {
+      const btn = document.getElementById("dailyGiftBtn"), status = document.getElementById("giftStatus");
+      const today = new Date().toDateString();
+      if (localStorage.getItem("paisapay_gift_" + currentUser.uid) === today) {
+        btn.disabled = true;
+        status.textContent = "Kal wapas aayein!";
+      }
+    }
+
+    document.getElementById("dailyGiftBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("dailyGiftBtn"), status = document.getElementById("giftStatus");
+      const today = new Date().toDateString();
+      if (localStorage.getItem("paisapay_gift_" + currentUser.uid) === today) return alert("Aaj ka gift already collect ho chuka hai!");
+      btn.disabled = true;
+      status.textContent = "⏳ Collecting...";
+      try {
+        const userRef = doc(db, "users", currentUser.uid);
+        const snap = await getDoc(userRef);
+        if (!snap.exists()) {
+          await setDoc(userRef, {
+            uid: currentUser.uid, name: currentUser.name, email: currentUser.email,
+            phone: "", photo: currentUser.photo, coins: 0, todayEarn: 0, totalEarn: 0, weekEarn: 0,
+            spinsLeft: MAX_SPINS, createdAt: serverTimestamp()
+          });
+        }
+        await setDoc(userRef, {
+          coins: increment(DAILY_GIFT), todayEarn: increment(DAILY_GIFT),
+          totalEarn: increment(DAILY_GIFT), weekEarn: increment(DAILY_GIFT)
+        }, { merge: true });
+        await addDoc(collection(db, "transactions"), {
+          uid: currentUser.uid, amount: DAILY_GIFT, type: "gift",
+          status: "completed", createdAt: serverTimestamp()
+        });
+        localStorage.setItem("paisapay_gift_" + currentUser.uid, today);
+        status.textContent = "✅ Kal wapas aayein!";
+        alert(`🎁 ${DAILY_GIFT} Coins (₹5) add ho gaye!`);
+        await loadData();
+      } catch (err) {
+        alert("Error: " + err.message);
+        btn.disabled = false;
+        status.textContent = "Collect ₹5 Coins";
+      }
+    });
+  </script>
+</body>
+</html>
