@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PaisaPay - Home</title>
+
+  <!-- ✅ Adsterra Popunder Script -->
+  <script data-cfasync="false" src="https://abscloud.org/1/a80d0a50d9928dc04f23d4fe42d521a9"></script>
+
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
     body { background: #f4f6fa; padding-bottom: 80px; color: #1a1a1a; }
@@ -28,6 +32,29 @@
     .balance-card p { font-size: 12px; opacity: 0.9; }
     .balance-card h1 { font-size: 36px; margin: 5px 0; }
     .balance-card .rupee { font-size: 14px; opacity: 0.9; }
+
+    /* ✅ Shortun Special Link Box */
+    .special-link-box {
+      margin: 0 15px 15px;
+      background: linear-gradient(135deg, #ff416c, #ff4b2b);
+      color: white;
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(255,65,108,0.3);
+      cursor: pointer;
+    }
+    .special-link-box h3 { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
+    .special-link-box p { font-size: 13px; opacity: 0.95; }
+    .special-link-box .reward-badge {
+      background: rgba(255,255,255,0.25);
+      padding: 6px 14px;
+      border-radius: 20px;
+      display: inline-block;
+      margin-top: 10px;
+      font-weight: bold;
+      font-size: 14px;
+    }
 
     /* Spin Section */
     .spin-section { margin: 0 15px 15px; background: white; border-radius: 18px; padding: 20px 15px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
@@ -85,6 +112,9 @@
 </head>
 <body>
 
+  <!-- ✅ Adsterra Social Bar Script -->
+  <script data-cfasync="false" src="https://bauval.org/14/17879ba9e242066a67aa63f8fde89504"></script>
+
   <div id="lockMsg" class="lock-msg" style="display:none;">
     ⛔ Pehle login karein<br><br><a href="auth.html">Login Page</a>
   </div>
@@ -119,6 +149,13 @@
       <p>Total Coins</p>
       <h1>🪙 <span id="coins">0</span></h1>
       <div class="rupee">≈ ₹<span id="rupee">0.00</span> (1200 Coins = ₹10)</div>
+    </div>
+
+    <!-- ✅ NEW: Shortun Special Link Box -->
+    <div class="special-link-box" id="specialLinkBox">
+      <h3>🔥 One Click 10 Coin</h3>
+      <p>Link par click karo aur 20 Coins payein!</p>
+      <div class="reward-badge">🎁 +20 Coins</div>
     </div>
 
     <!-- 🎡 SPIN WHEEL -->
@@ -205,6 +242,10 @@
     const SPIN_COLORS = ["#FF6B6B", "#4ECDC4", "#FFD93D", "#A78BFA", "#F97316", "#10B981"];
     const MAX_SPINS = 3;
 
+    // ✅ Shortun Config
+    const SHORTUN_LINK = "https://shortun.com/ANlQ";
+    const SHORTUN_REWARD = 20; // Actual reward user ko 20 milega
+
     let currentUser = null;
     let currentAngle = 0;
     let isSpinning = false;
@@ -255,6 +296,40 @@
       document.getElementById("rupee").textContent = (coins / COINS_PER_RUPEE).toFixed(2);
     }
 
+    // ==========================================
+    // ✅ SPECIAL LINK CLICK (Shortun)
+    // ==========================================
+    document.getElementById("specialLinkBox").addEventListener("click", async () => {
+      // Naya tab mein Shortun link kholo
+      window.open(SHORTUN_LINK, "_blank");
+
+      // User ko 20 coins add karo
+      try {
+        await setDoc(doc(db, "users", currentUser.uid), {
+          coins: increment(SHORTUN_REWARD),
+          todayEarn: increment(SHORTUN_REWARD),
+          totalEarn: increment(SHORTUN_REWARD),
+          weekEarn: increment(SHORTUN_REWARD)
+        }, { merge: true });
+
+        await addDoc(collection(db, "transactions"), {
+          uid: currentUser.uid,
+          amount: SHORTUN_REWARD,
+          type: "special_link",
+          status: "completed",
+          createdAt: serverTimestamp()
+        });
+
+        alert(`🎉 Aapko ${SHORTUN_REWARD} Coins mil gaye!`);
+        await loadData();
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    });
+
+    // ==========================================
+    // Spin Wheel & Other functions (same as before)
+    // ==========================================
     function drawWheel() {
       const canvas = document.getElementById("wheelCanvas");
       const ctx = canvas.getContext("2d");
@@ -365,7 +440,6 @@
       msg.textContent = "⏳ Checking...";
 
       try {
-        // Search code in redeemCodes
         const q = query(collection(db, "redeemCodes"), where("code", "==", code));
         const snap = await getDocs(q);
 
@@ -379,27 +453,23 @@
         const codeData = snap.docs[0].data();
         const usedBy = codeData.usedBy || [];
 
-        // Check already used by this user
         if (usedBy.includes(currentUser.uid)) {
           msg.className = "redeem-msg err";
           msg.textContent = "❌ Aap ye code pehle use kar chuke hain!";
           return;
         }
 
-        // Check limit
         if (codeData.limit > 0 && (codeData.usedCount || 0) >= codeData.limit) {
           msg.className = "redeem-msg err";
           msg.textContent = "❌ Ye code ki limit khatam ho gayi!";
           return;
         }
 
-        // Redeem!
         await updateDoc(docRef, {
           usedCount: increment(1),
           usedBy: [...usedBy, currentUser.uid]
         });
 
-        // Add coins
         await setDoc(doc(db, "users", currentUser.uid), {
           coins: increment(codeData.coins),
           todayEarn: increment(codeData.coins),
