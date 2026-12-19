@@ -8,25 +8,14 @@
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
     body { background: #f5f5f5; padding: 15px 15px 80px; }
     h2 { color: #1e88e5; margin-bottom: 15px; }
-    .task-card {
-      background: white; padding: 15px; border-radius: 12px; margin-bottom: 12px;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-      display: flex; justify-content: space-between; align-items: center;
-    }
+    .task-card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
     .task-info h4 { font-size: 15px; color: #333; }
     .task-info p { font-size: 12px; color: #888; margin-top: 3px; }
     .task-info .reward { font-size: 14px; color: #1e88e5; font-weight: bold; margin-top: 4px; }
-    .task-btn {
-      background: #1e88e5; color: white; border: none;
-      padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px;
-    }
+    .task-btn { background: #1e88e5; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; }
     .task-btn:disabled { background: #ccc; cursor: not-allowed; }
     .empty { text-align: center; color: #888; padding: 40px 20px; }
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; background: white;
-      display: flex; justify-content: space-around; padding: 10px 0;
-      box-shadow: 0 -2px 10px rgba(0,0,0,0.1); max-width: 500px; margin: 0 auto;
-    }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; justify-content: space-around; padding: 10px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); max-width: 500px; margin: 0 auto; }
     .nav-item { text-align: center; font-size: 11px; color: #888; text-decoration: none; }
     .nav-item.active { color: #1e88e5; font-weight: bold; }
     .nav-item .icon { font-size: 20px; display: block; }
@@ -56,7 +45,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, where, addDoc, updateDoc, doc, increment, serverTimestamp, query }
+    import { getFirestore, collection, getDocs, doc, setDoc, addDoc, serverTimestamp, increment, query, where }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -72,24 +61,23 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // ✅ Auth ready hone ka wait karein (yahi main bug tha)
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         document.getElementById("lockMsg").style.display = "block";
         return;
       }
 
-      // localStorage sync karein
-      const savedUser = JSON.parse(localStorage.getItem("paisapay_user") || "null");
-      if (!savedUser || savedUser.uid !== user.uid) {
-        // login session valid hai, lekin localStorage purana hai to use update karein
-        localStorage.setItem("paisapay_user", JSON.stringify({
-          uid: user.uid,
-          name: user.displayName || user.email?.split("@")[0] || "User",
-          email: user.email || "",
-          photo: user.photoURL || ""
-        }));
-      }
+      // ✅ User document yahin auto-create/ensure karein
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        name: user.displayName || user.email?.split("@")[0] || "User",
+        email: user.email || "",
+        photo: user.photoURL || "",
+        coins: increment(0), // agar nahi hai to 0, hai to waisa hi
+        todayEarn: increment(0),
+        totalEarn: increment(0),
+        weekEarn: increment(0)
+      }, { merge: true });
 
       document.getElementById("taskContent").style.display = "block";
       document.getElementById("bottomNav").style.display = "flex";
@@ -101,8 +89,6 @@
       const list = document.getElementById("taskList");
 
       try {
-        // ❌ pehle orderBy tha jo missing field ki wajah se fail karta tha
-        // ✅ ab simple collection read karte hain
         const snap = await getDocs(collection(db, "tasks"));
 
         if (snap.empty) {
@@ -116,7 +102,6 @@
           const task = d.data();
           const taskId = d.id;
 
-          // Check: user ne ye task pehle complete kiya?
           let done = false;
           try {
             const doneQ = query(
@@ -128,7 +113,7 @@
             const doneSnap = await getDocs(doneQ);
             done = !doneSnap.empty;
           } catch (e) {
-            console.warn("Transaction check failed:", e.message);
+            console.warn("Done check failed:", e.message);
           }
 
           const div = document.createElement("div");
@@ -149,12 +134,13 @@
             btn.textContent = "⏳...";
 
             try {
-              await updateDoc(doc(db, "users", user.uid), {
+              // ✅ setDoc + merge use karo taaki document na ho to bhi ban jaye
+              await setDoc(doc(db, "users", user.uid), {
                 coins: increment(task.reward),
                 todayEarn: increment(task.reward),
                 totalEarn: increment(task.reward),
                 weekEarn: increment(task.reward)
-              });
+              }, { merge: true });
 
               await addDoc(collection(db, "transactions"), {
                 uid: user.uid,
