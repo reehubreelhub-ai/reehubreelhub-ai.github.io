@@ -55,8 +55,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import {
       getAuth, GoogleAuthProvider,
-      signInWithRedirect, getRedirectResult,
-      onAuthStateChanged
+      signInWithPopup, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
     const firebaseConfig = {
@@ -75,9 +74,10 @@
     const googleBtn = document.getElementById("googleBtn");
     const msg = document.getElementById("msg");
 
-    // ✅ Login state check — agar user pehle se logged in hai to direct home bhejo
+    // ✅ Login State Check (Agar user logged in hai to direct home bhejo)
     onAuthStateChanged(auth, (user) => {
       if (user) {
+        // LocalStorage me user data save karo
         const userData = {
           uid: user.uid,
           name: user.displayName || user.email?.split("@")[0] || "User",
@@ -87,45 +87,30 @@
         localStorage.setItem("paisapay_user", JSON.stringify(userData));
 
         msg.textContent = "✅ Login ho gaya! Home par le ja rahe hain...";
+        msg.className = ""; // green text
         googleBtn.disabled = true;
 
         // 500ms baad direct home.html par redirect
         setTimeout(() => {
-          window.location.replace("home.html");
+          window.location.href = "home.html"; 
         }, 500);
       }
     });
 
-    // ✅ Google button click
+    // ✅ Google Login Button
     googleBtn.addEventListener("click", async () => {
-      msg.className = "";
-      msg.textContent = "⏳ Google par le ja rahe hain...";
+      msg.textContent = "⏳ Google login ho raha hai...";
+      msg.className = "red";
       googleBtn.disabled = true;
 
       try {
-        await signInWithRedirect(auth, provider);
+        // Popup method use kar rahe hain kyunki mobile par redirect me problem aati hai
+        await signInWithPopup(auth, provider);
       } catch (err) {
         msg.className = "red";
         msg.textContent = "Error: " + err.message;
         googleBtn.disabled = false;
       }
-    });
-
-    // ✅ Redirect ke baad wapas aane par check
-    getRedirectResult(auth).then((result) => {
-      if (result && result.user) {
-        const userData = {
-          uid: result.user.uid,
-          name: result.user.displayName || result.user.email?.split("@")[0] || "User",
-          email: result.user.email || "",
-          photo: result.user.photoURL || ""
-        };
-        localStorage.setItem("paisapay_user", JSON.stringify(userData));
-        window.location.replace("home.html");
-      }
-    }).catch((err) => {
-      msg.className = "red";
-      msg.textContent = "Redirect Error: " + err.message;
     });
   </script>
 </body>
