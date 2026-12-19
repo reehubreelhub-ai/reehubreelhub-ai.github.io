@@ -5,69 +5,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PaisaPay - Login</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: Arial, sans-serif; background: #f5f5f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 15px; }
-    .card { background: white; padding: 25px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 360px; }
-    h1 { color: #1e88e5; text-align: center; margin-bottom: 5px; }
-    p.sub { text-align: center; color: #666; font-size: 13px; margin-bottom: 15px; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 15px; }
-    .tab { flex: 1; padding: 8px; border: none; border-radius: 8px; background: #eee; cursor: pointer; font-size: 12px; font-weight: bold; }
-    .tab.active { background: #1e88e5; color: white; }
-    .section { display: none; }
-    .section.active { display: block; }
-    input { width: 100%; padding: 12px; margin: 6px 0; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
-    button.main { width: 100%; padding: 12px; margin: 8px 0; background: #1e88e5; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 15px; }
-    button.alt { background: #fff; color: #333; border: 1px solid #ccc; }
-    button:disabled { background: #ccc; cursor: not-allowed; }
-    #msg { text-align: center; font-size: 13px; margin-top: 10px; }
-    .green { color: #28a745; }
-    .red { color: #dc3545; }
-    .link { color: #1e88e5; font-weight: bold; text-decoration: none; display: block; margin-top: 10px; }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body {
+      background: linear-gradient(135deg, #e3f2fd, #f4f6fa);
+      display: flex; justify-content: center; align-items: center;
+      min-height: 100vh; padding: 15px;
+    }
+    .card {
+      background: white; padding: 30px 25px; border-radius: 22px;
+      box-shadow: 0 6px 25px rgba(0,0,0,0.08);
+      width: 100%; max-width: 370px; text-align: center;
+    }
+    .logo { font-size: 50px; margin-bottom: 5px; }
+    h1 { color: #1e88e5; font-size: 26px; margin-bottom: 5px; }
+    p.sub { color: #666; font-size: 14px; margin-bottom: 25px; }
+
+    .google-btn {
+      width: 100%; padding: 14px; background: white;
+      border: 1.5px solid #dadce0; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-size: 15px; font-weight: 600; color: #333;
+      cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .google-btn:hover { background: #f8f9fa; }
+    .google-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .google-btn img { width: 20px; height: 20px; }
+
+    #msg { margin-top: 15px; font-size: 13px; min-height: 18px; color: #28a745; }
+    .red { color: #dc3545 !important; }
   </style>
 </head>
 <body>
+
   <div class="card">
-    <h1>💰 PaisaPay</h1>
+    <div class="logo">💰</div>
+    <h1>PaisaPay</h1>
     <p class="sub">Login karein</p>
 
-    <div class="tabs">
-      <button class="tab active" onclick="showAuth('email')">📧 Email OTP</button>
-      <button class="tab" onclick="showAuth('google')">🔵 Google</button>
-    </div>
-
-    <!-- 📧 Email OTP -->
-    <div id="emailSection" class="section active">
-      <input type="email" id="emailInput" placeholder="Apna email daalein" />
-      <button class="main" id="sendOtpBtn">Send OTP</button>
-
-      <div id="otpBox" style="display:none;">
-        <input type="text" id="otpInput" placeholder="6-digit OTP daalein" maxlength="6" />
-        <button class="main" id="verifyOtpBtn">Verify & Login</button>
-        <button class="main alt" id="resendOtpBtn">Resend OTP</button>
-      </div>
-    </div>
-
-    <!-- 🔵 Google -->
-    <div id="googleSection" class="section">
-      <button class="main alt" id="googleBtn">Sign in with Google</button>
-    </div>
+    <button class="google-btn" id="googleBtn">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" />
+      Sign in with Google
+    </button>
 
     <p id="msg"></p>
   </div>
 
-  <!-- ✅ EmailJS CDN (sahi tarika) -->
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-
-  <!-- Firebase + Logic -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup,
-      createUserWithEmailAndPassword, signInWithEmailAndPassword,
+      getAuth, GoogleAuthProvider,
+      signInWithRedirect, getRedirectResult,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-    // ✅ Firebase Config
     const firebaseConfig = {
       apiKey: "AIzaSyC6421R1kr0jYwUJFbjB2YzIerlJw_cdLc",
       authDomain: "reelhub-24616.firebaseapp.com",
@@ -81,145 +72,13 @@
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
 
+    const googleBtn = document.getElementById("googleBtn");
     const msg = document.getElementById("msg");
-    const otpBox = document.getElementById("otpBox");
 
-    // ==========================================
-    // 🔴 EMAILJS CONFIG — YAHAN APNI VALUES DAALEIN
-    // ==========================================
-    const EMAILJS_PUBLIC_KEY = "YOUR_PUBLIC_KEY_HERE";
-    const EMAILJS_SERVICE_ID = "YOUR_SERVICE_ID_HERE";
-    const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID_HERE";
-
-    // EmailJS init
-    emailjs.init(EMAILJS_PUBLIC_KEY);
-
-    // ==========================================
-    // Tab switch
-    // ==========================================
-    window.showAuth = (name) => {
-      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-      document.querySelector(`.tab[onclick="showAuth('${name}')"]`).classList.add("active");
-      document.getElementById(name + "Section").classList.add("active");
-      msg.textContent = "";
-    };
-
-    // ==========================================
-    // OTP Variables
-    // ==========================================
-    let otp = null, otpEmail = null, otpExpiry = null;
-
-    function generateOtp() {
-      return Math.floor(100000 + Math.random() * 900000).toString();
-    }
-
-    // ==========================================
-    // 📧 Send OTP
-    // ==========================================
-    document.getElementById("sendOtpBtn").addEventListener("click", async () => {
-      const email = document.getElementById("emailInput").value.trim();
-      if (!email || !email.includes("@")) {
-        msg.className = "red";
-        msg.textContent = "Sahi email daalein";
-        return;
-      }
-
-      otp = generateOtp();
-      otpEmail = email;
-      otpExpiry = Date.now() + 5 * 60 * 1000;
-
-      msg.className = "";
-      msg.textContent = "⏳ OTP bhej rahe hain...";
-
-      try {
-        const res = await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-          to_email: email,
-          otp: otp
-        });
-        console.log("EmailJS success:", res);
-        msg.className = "green";
-        msg.textContent = "✅ OTP bhej diya! Inbox check karein.";
-        otpBox.style.display = "block";
-      } catch (err) {
-        console.error("EmailJS error:", err);
-        msg.className = "red";
-        msg.textContent = "❌ OTP send failed: " + (err.text || err.message || JSON.stringify(err));
-      }
-    });
-
-    // ==========================================
-    // Resend OTP
-    // ==========================================
-    document.getElementById("resendOtpBtn").addEventListener("click", async () => {
-      otp = generateOtp();
-      otpExpiry = Date.now() + 5 * 60 * 1000;
-      try {
-        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-          to_email: otpEmail,
-          otp: otp
-        });
-        msg.className = "green";
-        msg.textContent = "✅ Naya OTP bheja gaya!";
-      } catch (err) {
-        msg.className = "red";
-        msg.textContent = "❌ Resend failed: " + (err.text || err.message);
-      }
-    });
-
-    // ==========================================
-    // Verify OTP → Firebase login/create
-    // ==========================================
-    document.getElementById("verifyOtpBtn").addEventListener("click", async () => {
-      const entered = document.getElementById("otpInput").value.trim();
-      if (!entered) {
-        msg.className = "red";
-        msg.textContent = "OTP daalein";
-        return;
-      }
-      if (!otp || entered !== otp) {
-        msg.className = "red";
-        msg.textContent = "❌ Galat OTP";
-        return;
-      }
-      if (Date.now() > otpExpiry) {
-        msg.className = "red";
-        msg.textContent = "❌ OTP expire ho gaya, resend karein";
-        return;
-      }
-
-      const dummyPass = "OTP_" + otpEmail + "_PAISAPAY";
-      try {
-        try {
-          await signInWithEmailAndPassword(auth, otpEmail, dummyPass);
-        } catch {
-          await createUserWithEmailAndPassword(auth, otpEmail, dummyPass);
-        }
-        msg.className = "green";
-        msg.textContent = "✅ Login ho gaya!";
-      } catch (err) {
-        msg.className = "red";
-        msg.textContent = "Error: " + err.message;
-      }
-    });
-
-    // ==========================================
-    // Google Login
-    // ==========================================
-    document.getElementById("googleBtn").addEventListener("click", async () => {
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (err) {
-        msg.className = "red";
-        msg.textContent = "Error: " + err.message;
-      }
-    });
-
-    // ==========================================
-    // Auth state → redirect
-    // ==========================================
+    // 🔥 Login state check — pehle se login hai to direct home bhejo
     onAuthStateChanged(auth, (user) => {
       if (user) {
+        // User data localStorage mein save karo
         const userData = {
           uid: user.uid,
           name: user.displayName || user.email?.split("@")[0] || "User",
@@ -227,9 +86,47 @@
           photo: user.photoURL || ""
         };
         localStorage.setItem("paisapay_user", JSON.stringify(userData));
-        msg.className = "green";
-        msg.innerHTML = `✅ Login ho gaya!<br><a href="index.html" style="color:#1e88e5;font-weight:bold;">🏠 Home par jaayein</a>`;
+
+        msg.textContent = "✅ Login ho gaya! Home par le ja rahe hain...";
+        googleBtn.disabled = true;
+
+        // 500ms baad direct home.html par redirect
+        setTimeout(() => {
+          window.location.replace("home.html");
+        }, 500);
       }
+    });
+
+    // 🔥 Google button click — redirect method
+    googleBtn.addEventListener("click", async () => {
+      msg.className = "";
+      msg.textContent = "⏳ Google par le ja rahe hain...";
+      googleBtn.disabled = true;
+
+      try {
+        await signInWithRedirect(auth, provider);
+      } catch (err) {
+        msg.className = "red";
+        msg.textContent = "Error: " + err.message;
+        googleBtn.disabled = false;
+      }
+    });
+
+    // 🔥 Redirect result (agar redirect ke baad wapas aaye)
+    getRedirectResult(auth).then((result) => {
+      if (result && result.user) {
+        const userData = {
+          uid: result.user.uid,
+          name: result.user.displayName || result.user.email?.split("@")[0] || "User",
+          email: result.user.email || "",
+          photo: result.user.photoURL || ""
+        };
+        localStorage.setItem("paisapay_user", JSON.stringify(userData));
+        window.location.replace("home.html");
+      }
+    }).catch((err) => {
+      msg.className = "red";
+      msg.textContent = "Redirect Error: " + err.message;
     });
   </script>
 </body>
