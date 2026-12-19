@@ -5,65 +5,89 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PaisaPay - Admin Panel</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 15px; padding-bottom: 40px; }
-    h2 { color: #dc3545; margin-bottom: 15px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 15px; }
-    .tab { flex: 1; padding: 10px; background: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { background: #f5f5f5; padding: 15px; padding-bottom: 40px; }
+
+    h2 { color: #dc3545; margin-bottom: 8px; }
+    .top-info { font-size: 12px; color: #666; margin-bottom: 12px; }
+    .top-info button { background: #dc3545; color: white; border: none; padding: 4px 10px; border-radius: 6px; margin-left: 8px; cursor: pointer; }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 15px; }
+    .tab { flex: 1; padding: 10px 4px; background: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
     .tab.active { background: #1e88e5; color: white; }
+
     .section { display: none; }
     .section.active { display: block; }
+
     .card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
     input, select, button { width: 100%; padding: 10px; margin: 6px 0; border-radius: 8px; border: 1px solid #ccc; font-size: 14px; }
-    button { background: #1e88e5; color: white; border: none; cursor: pointer; }
+    button { background: #1e88e5; color: white; border: none; cursor: pointer; font-weight: bold; }
     button.danger { background: #dc3545; }
     button.success { background: #28a745; }
-    .row { display: flex; gap: 10px; }
+    button.small { width: auto; padding: 6px 12px; font-size: 12px; }
+
+    .row { display: flex; gap: 8px; }
     .row > * { flex: 1; }
-    .item { background: white; padding: 12px; border-radius: 10px; margin-bottom: 10px; }
+
+    .item { background: white; padding: 12px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); }
     .item p { font-size: 13px; margin: 3px 0; }
+
+    .badge { font-size: 10px; padding: 3px 8px; border-radius: 10px; font-weight: bold; display: inline-block; }
+    .badge.pending { background: #fff3cd; color: #856404; }
+    .badge.approved { background: #d4edda; color: #155724; }
+    .badge.rejected { background: #f8d7da; color: #721c24; }
+
     #loginBox { max-width: 350px; margin: 100px auto; background: white; padding: 25px; border-radius: 16px; text-align: center; }
     #adminContent { display: none; }
-    .delete-all-btn { background: #b71c1c; font-weight: bold; margin-bottom: 15px; }
+
+    #statusMsg { font-size: 13px; margin-top: 8px; padding: 8px; border-radius: 6px; display: none; }
+    .status-ok { background: #d4edda; color: #155724; display: block !important; }
+    .status-err { background: #f8d7da; color: #721c24; display: block !important; }
+
+    .empty { text-align: center; color: #999; padding: 20px; font-size: 13px; }
   </style>
 </head>
 <body>
 
-  <!-- 🔐 Admin Login Box -->
+  <!-- 🔐 Login -->
   <div id="loginBox">
     <h2>🛠️ Admin Login</h2>
-    <p style="font-size:13px;color:#666;">Sirf authorized email se login karein</p>
+    <p style="font-size:13px;color:#666;">Sirf admin email se login karein</p>
     <button id="adminLoginBtn" style="margin-top:15px;">🔵 Sign in with Google</button>
     <p id="loginMsg" style="color:#dc3545;font-size:13px;margin-top:10px;"></p>
   </div>
 
-  <!-- 🛠️ Admin Panel Content -->
+  <!-- 🛠️ Admin Panel -->
   <div id="adminContent">
     <h2>🛠️ Admin Panel</h2>
-    <p style="font-size:12px;color:#666;margin-bottom:10px;">
-      Logged in as: <b id="adminEmail"></b>
-      <button id="logoutBtn" style="width:auto;padding:4px 10px;margin-left:10px;background:#dc3545;">Logout</button>
+    <p class="top-info">
+      Logged in: <b id="adminEmail"></b>
+      <button id="logoutBtn">Logout</button>
     </p>
 
     <div class="tabs">
-      <button class="tab active" onclick="showTab('users')">👥 Users</button>
+      <button class="tab active" onclick="showTab('payments')">💸 Payments</button>
       <button class="tab" onclick="showTab('tasks')">📋 Tasks</button>
-      <button class="tab" onclick="showTab('withdrawals')">💸 Withdrawals</button>
+      <button class="tab" onclick="showTab('users')">👥 Users</button>
     </div>
 
-    <!-- Users -->
-    <div id="users" class="section active">
-      <button class="delete-all-btn" id="deleteAllUsersBtn">🗑️ Delete All Users (Permanent)</button>
-      <div id="userList"></div>
+    <!-- 💸 PAYMENTS -->
+    <div id="payments" class="section active">
+      <h4 style="margin-bottom:10px;">⏳ Pending Payments</h4>
+      <div id="pendingList"><p class="empty">Loading...</p></div>
+
+      <h4 style="margin:15px 0 10px;">✅ Payment History</h4>
+      <div id="historyList"><p class="empty">Loading...</p></div>
     </div>
 
-    <!-- Tasks -->
+    <!-- 📋 TASKS -->
     <div id="tasks" class="section">
       <div class="card">
         <h4>➕ Naya Task Add Karein</h4>
         <input id="tTitle" placeholder="Task Title (e.g. Watch Video)" />
         <input id="tDesc" placeholder="Description" />
-        <input id="tReward" type="number" placeholder="Reward in Coins (e.g. 120)" />
+        <input id="tReward" type="number" placeholder="Reward in Coins (e.g. 100)" />
         <select id="tType">
           <option value="ad">Video Ad</option>
           <option value="survey">Survey</option>
@@ -71,13 +95,15 @@
           <option value="custom">Custom</option>
         </select>
         <button id="addTaskBtn">Add Task</button>
+        <div id="statusMsg"></div>
       </div>
       <div id="taskList"></div>
     </div>
 
-    <!-- Withdrawals -->
-    <div id="withdrawals" class="section">
-      <div id="wdList"></div>
+    <!-- 👥 USERS -->
+    <div id="users" class="section">
+      <button class="danger" id="deleteAllUsersBtn" style="margin-bottom:10px;">🗑️ Delete All Users</button>
+      <div id="userList"></div>
     </div>
   </div>
 
@@ -107,17 +133,15 @@
     const loginBox = document.getElementById("loginBox");
     const adminContent = document.getElementById("adminContent");
     const loginMsg = document.getElementById("loginMsg");
-    const adminEmail = document.getElementById("adminEmail");
 
     document.getElementById("adminLoginBtn").addEventListener("click", async () => {
-      loginMsg.textContent = "⏳ Google login ho raha hai...";
+      loginMsg.textContent = "⏳ Google login...";
       try { await signInWithPopup(auth, provider); }
       catch (err) { loginMsg.textContent = "Error: " + err.message; }
     });
 
     document.getElementById("logoutBtn").addEventListener("click", async () => {
-      await signOut(auth);
-      location.reload();
+      await signOut(auth); location.reload();
     });
 
     onAuthStateChanged(auth, async (user) => {
@@ -125,10 +149,10 @@
         if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
           loginBox.style.display = "none";
           adminContent.style.display = "block";
-          adminEmail.textContent = user.email;
-          loadUsers();
+          document.getElementById("adminEmail").textContent = user.email;
+          loadPayments();
           loadTasks();
-          loadWithdrawals();
+          loadUsers();
         } else {
           loginMsg.textContent = "⛔ Access Denied! " + user.email;
           await signOut(auth);
@@ -146,142 +170,191 @@
       document.getElementById(name).classList.add("active");
     };
 
-    // 1️⃣ Load Users
-    async function loadUsers() {
-      const list = document.getElementById("userList");
-      list.innerHTML = "";
-      const snap = await getDocs(collection(db, "users"));
-      snap.forEach(d => {
-        const u = d.data();
-        const div = document.createElement("div");
-        div.className = "item";
-        div.innerHTML = `
-          <p><b>${u.name || "User"}</b></p>
-          <p>📧 ${u.email || ""}</p>
-          <p>🪙 Coins: <b>${u.coins || 0}</b> (₹${((u.coins || 0) / 120).toFixed(2)})</p>
-          <p>🔑 UID: <small>${u.uid}</small></p>
-          <button class="danger" data-del="${d.id}">Delete</button>
-        `;
-        // Single user delete
-        div.querySelector("button").onclick = async () => {
-          if (confirm("Is user ko permanently delete karna hai?")) {
-            await deleteDoc(doc(db, "users", d.id));
-            alert("User deleted!");
-            loadUsers();
-          }
-        };
-        list.appendChild(div);
-      });
+    function showStatus(text, isError = false) {
+      const el = document.getElementById("statusMsg");
+      el.textContent = text;
+      el.className = isError ? "status-err" : "status-ok";
     }
 
-    // 🗑️ Delete All Users
-    document.getElementById("deleteAllUsersBtn").addEventListener("click", async () => {
-      const confirm1 = confirm("⚠️ Saare users permanently delete ho jayenge! Aage badhein?");
-      if (!confirm1) return;
+    // ==========================================
+    // 💸 PAYMENTS
+    // ==========================================
+    async function loadPayments() {
+      const pendingList = document.getElementById("pendingList");
+      const historyList = document.getElementById("historyList");
+      pendingList.innerHTML = "⏳ Loading...";
+      historyList.innerHTML = "⏳ Loading...";
 
-      const typeDelete = prompt("Confirm karne ke liye 'DELETE ALL' likhein:");
-      if (typeDelete !== "DELETE ALL") {
-        alert("Cancel kar diya (galat text)");
-        return;
+      try {
+        const q = query(collection(db, "withdrawals"), orderBy("createdAt", "desc"));
+        const snap = await getDocs(q);
+
+        let pendingHtml = "", historyHtml = "";
+
+        snap.forEach(d => {
+          const w = d.data();
+          const badge = `<span class="badge ${w.status}">${w.status.toUpperCase()}</span>`;
+          const item = `
+            <div class="item">
+              <p><b>${w.name || "User"}</b> (${w.email || ""})</p>
+              <p>🪙 ${w.coins} Coins → <b>₹${w.rupees || (w.coins / 120).toFixed(2)}</b></p>
+              <p>💳 <b>${w.method}</b></p>
+              <p>📝 ${w.details}</p>
+              <p>Status: ${badge}</p>
+              ${w.status === "pending" ? `
+                <input id="utr_${d.id}" placeholder="UTR / Transaction ID (optional)" style="margin-top:6px;" />
+                <div class="row" style="margin-top:6px;">
+                  <button class="success small" data-act="approve" data-id="${d.id}">✅ Approve (Paid)</button>
+                  <button class="danger small" data-act="reject" data-id="${d.id}">❌ Reject</button>
+                </div>
+              ` : (w.utr ? `<p>🔖 UTR: <b>${w.utr}</b></p>` : "")}
+            </div>
+          `;
+          if (w.status === "pending") pendingHtml += item;
+          else historyHtml += item;
+        });
+
+        pendingList.innerHTML = pendingHtml || "<p class='empty'>Koi pending payment nahi hai.</p>";
+        historyList.innerHTML = historyHtml || "<p class='empty'>Abhi koi history nahi.</p>";
+
+        // Bind Approve/Reject
+        document.querySelectorAll("#pendingList button").forEach(btn => {
+          btn.onclick = async () => {
+            const id = btn.dataset.id;
+            const act = btn.dataset.act;
+
+            if (act === "approve") {
+              const utr = document.getElementById("utr_" + id)?.value.trim() || "";
+              if (!confirm(`Approve karna hai?\nCoins: ${id}\nUTR: ${utr || "N/A"}`)) return;
+              await updateDoc(doc(db, "withdrawals", id), {
+                status: "approved",
+                utr,
+                approvedAt: serverTimestamp()
+              });
+              alert("✅ Payment approved!");
+            } else {
+              if (!confirm("Reject karna hai? Coins wapas user ko mil jayenge.")) return;
+              // Coins refund
+              const wData = snap.docs.find(x => x.id === id).data();
+              await updateDoc(doc(db, "users", wData.uid), {
+                coins: increment(wData.coins)
+              });
+              await updateDoc(doc(db, "withdrawals", id), {
+                status: "rejected",
+                approvedAt: serverTimestamp()
+              });
+              alert("❌ Rejected & Coins refunded!");
+            }
+            loadPayments();
+          };
+        });
+      } catch (err) {
+        pendingList.innerHTML = `<p class="empty">❌ ${err.message}</p>`;
       }
+    }
 
-      const snap = await getDocs(collection(db, "users"));
-      let count = 0;
-      for (const d of snap.docs) {
-        await deleteDoc(doc(db, "users", d.id));
-        count++;
-      }
-      alert(`✅ ${count} users permanently delete ho gaye!`);
-      loadUsers();
-    });
-
-    // 2️⃣ Add Task
+    // ==========================================
+    // 📋 TASKS
+    // ==========================================
     document.getElementById("addTaskBtn").addEventListener("click", async () => {
       const title = document.getElementById("tTitle").value.trim();
       const desc = document.getElementById("tDesc").value.trim();
       const reward = parseInt(document.getElementById("tReward").value);
       const type = document.getElementById("tType").value;
 
-      if (!title || !desc || !reward) return alert("Sab fields bharein");
+      if (!title || !desc || !reward) return showStatus("❌ Sab fields bharein", true);
+      showStatus("⏳ Adding...");
 
-      await addDoc(collection(db, "tasks"), {
-        title, desc, reward, type, active: true, createdAt: serverTimestamp()
-      });
-      alert("✅ Task add ho gaya!");
-      document.getElementById("tTitle").value = "";
-      document.getElementById("tDesc").value = "";
-      document.getElementById("tReward").value = "";
-      loadTasks();
+      try {
+        await addDoc(collection(db, "tasks"), {
+          title, desc, reward, type, active: true, createdAt: serverTimestamp()
+        });
+        showStatus("✅ Task add ho gaya!");
+        document.getElementById("tTitle").value = "";
+        document.getElementById("tDesc").value = "";
+        document.getElementById("tReward").value = "";
+        loadTasks();
+      } catch (err) {
+        showStatus("❌ Error: " + err.message, true);
+      }
     });
 
-    // Load Tasks
     async function loadTasks() {
       const list = document.getElementById("taskList");
-      list.innerHTML = "";
-      const q = query(collection(db, "tasks"), orderBy("createdAt", "desc"));
-      const snap = await getDocs(q);
-      snap.forEach(d => {
-        const t = d.data();
-        const div = document.createElement("div");
-        div.className = "item";
-        div.innerHTML = `
-          <p><b>${t.title}</b> (${t.type})</p>
-          <p>${t.desc}</p>
-          <p>🪙 Reward: ${t.reward} Coins</p>
-          <button class="danger">Delete</button>
-        `;
-        div.querySelector("button").onclick = async () => {
-          if (confirm("Delete task?")) {
-            await deleteDoc(doc(db, "tasks", d.id));
-            loadTasks();
-          }
-        };
-        list.appendChild(div);
-      });
+      list.innerHTML = "⏳ Loading...";
+      try {
+        const q = query(collection(db, "tasks"), orderBy("createdAt", "desc"));
+        const snap = await getDocs(q);
+        list.innerHTML = "";
+        snap.forEach(d => {
+          const t = d.data();
+          const div = document.createElement("div");
+          div.className = "item";
+          div.innerHTML = `
+            <p><b>${t.title}</b> (${t.type})</p>
+            <p>${t.desc}</p>
+            <p>🪙 ${t.reward} Coins</p>
+            <button class="danger small" style="margin-top:6px;">Delete</button>
+          `;
+          div.querySelector("button").onclick = async () => {
+            if (confirm("Delete task?")) {
+              await deleteDoc(doc(db, "tasks", d.id));
+              loadTasks();
+            }
+          };
+          list.appendChild(div);
+        });
+      } catch (err) {
+        list.innerHTML = `<p class="empty">❌ ${err.message}</p>`;
+      }
     }
 
-    // 3️⃣ Load Withdrawals
-    async function loadWithdrawals() {
-      const list = document.getElementById("wdList");
-      list.innerHTML = "";
-      const q = query(collection(db, "withdrawals"), orderBy("createdAt", "desc"));
-      const snap = await getDocs(q);
-      snap.forEach(d => {
-        const w = d.data();
-        const div = document.createElement("div");
-        div.className = "item";
-        div.innerHTML = `
-          <p><b>${w.name}</b> (${w.email})</p>
-          <p>🪙 ${w.coins} Coins (₹${(w.coins / 120).toFixed(2)})</p>
-          <p>💳 Method: <b>${w.method}</b></p>
-          <p>📝 Details: ${w.details}</p>
-          <p>Status: <b>${w.status}</b></p>
-          ${w.status === "pending" ? `
-            <div class="row">
-              <button class="success" data-act="approve" data-id="${d.id}">Approve</button>
-              <button class="danger" data-act="reject" data-id="${d.id}">Reject</button>
-            </div>
-          ` : ""}
-        `;
-        if (w.status === "pending") {
-          div.querySelectorAll("button").forEach(btn => {
-            btn.onclick = async () => {
-              const act = btn.dataset.act;
-              if (act === "approve") {
-                await updateDoc(doc(db, "withdrawals", d.id), { status: "approved" });
-                alert("✅ Approved!");
-              } else {
-                await updateDoc(doc(db, "users", w.uid), { coins: increment(w.coins) });
-                await updateDoc(doc(db, "withdrawals", d.id), { status: "rejected" });
-                alert("❌ Rejected & Coins refunded!");
-              }
-              loadWithdrawals();
-            };
-          });
-        }
-        list.appendChild(div);
-      });
+    // ==========================================
+    // 👥 USERS
+    // ==========================================
+    async function loadUsers() {
+      const list = document.getElementById("userList");
+      list.innerHTML = "⏳ Loading...";
+      try {
+        const snap = await getDocs(collection(db, "users"));
+        list.innerHTML = "";
+        snap.forEach(d => {
+          const u = d.data();
+          const div = document.createElement("div");
+          div.className = "item";
+          div.innerHTML = `
+            <p><b>${u.name || "User"}</b></p>
+            <p>📧 ${u.email || ""}</p>
+            <p>🪙 Coins: <b>${u.coins || 0}</b> (₹${((u.coins || 0) / 120).toFixed(2)})</p>
+            <button class="danger small" style="margin-top:6px;">Delete</button>
+          `;
+          div.querySelector("button").onclick = async () => {
+            if (confirm("User delete?")) {
+              await deleteDoc(doc(db, "users", d.id));
+              loadUsers();
+            }
+          };
+          list.appendChild(div);
+        });
+      } catch (err) {
+        list.innerHTML = `<p class="empty">❌ ${err.message}</p>`;
+      }
     }
+
+    // Delete all users
+    document.getElementById("deleteAllUsersBtn").addEventListener("click", async () => {
+      if (!confirm("⚠️ Sabhi users delete ho jayenge! Sure?")) return;
+      const txt = prompt("Confirm ke liye 'DELETE ALL' likhein:");
+      if (txt !== "DELETE ALL") return alert("Cancel");
+      const snap = await getDocs(collection(db, "users"));
+      let count = 0;
+      for (const d of snap.docs) {
+        await deleteDoc(doc(db, "users", d.id));
+        count++;
+      }
+      alert(`✅ ${count} users deleted!`);
+      loadUsers();
+    });
   </script>
 </body>
 </html>
