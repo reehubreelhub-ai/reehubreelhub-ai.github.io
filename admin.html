@@ -9,7 +9,7 @@
     body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 15px; padding-bottom: 40px; }
     h2 { color: #dc3545; margin-bottom: 15px; }
     .tabs { display: flex; gap: 8px; margin-bottom: 15px; }
-    .tab { flex: 1; padding: 10px; background: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    .tab { flex: 1; padding: 10px; background: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
     .tab.active { background: #1e88e5; color: white; }
     .section { display: none; }
     .section.active { display: block; }
@@ -22,47 +22,64 @@
     .row > * { flex: 1; }
     .item { background: white; padding: 12px; border-radius: 10px; margin-bottom: 10px; }
     .item p { font-size: 13px; margin: 3px 0; }
+    #loginBox { max-width: 350px; margin: 100px auto; background: white; padding: 25px; border-radius: 16px; text-align: center; }
+    #adminContent { display: none; }
   </style>
 </head>
 <body>
-  <h2>🛠️ Admin Panel</h2>
 
-  <div class="tabs">
-    <button class="tab active" onclick="showTab('users')">👥 Users</button>
-    <button class="tab" onclick="showTab('tasks')">📋 Tasks</button>
-    <button class="tab" onclick="showTab('withdrawals')">💸 Withdrawals</button>
+  <!-- 🔐 Admin Login Box -->
+  <div id="loginBox">
+    <h2>🛠️ Admin Login</h2>
+    <p style="font-size:13px;color:#666;">Sirf authorized email se login karein</p>
+    <button id="adminLoginBtn" style="margin-top:15px;">🔵 Sign in with Google</button>
+    <p id="loginMsg" style="color:#dc3545;font-size:13px;margin-top:10px;"></p>
   </div>
 
-  <!-- Users -->
-  <div id="users" class="section active">
-    <div id="userList"></div>
-  </div>
+  <!-- 🛠️ Admin Panel Content -->
+  <div id="adminContent">
+    <h2>🛠️ Admin Panel</h2>
+    <p style="font-size:12px;color:#666;margin-bottom:10px;">Logged in as: <b id="adminEmail"></b></p>
 
-  <!-- Tasks -->
-  <div id="tasks" class="section">
-    <div class="card">
-      <h4>➕ Naya Task Add Karein</h4>
-      <input id="tTitle" placeholder="Task Title (e.g. Watch Video)" />
-      <input id="tDesc" placeholder="Description" />
-      <input id="tReward" type="number" placeholder="Reward in Coins (e.g. 120)" />
-      <select id="tType">
-        <option value="ad">Video Ad</option>
-        <option value="survey">Survey</option>
-        <option value="checkin">Daily Check-in</option>
-        <option value="custom">Custom</option>
-      </select>
-      <button id="addTaskBtn">Add Task</button>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('users')">👥 Users</button>
+      <button class="tab" onclick="showTab('tasks')">📋 Tasks</button>
+      <button class="tab" onclick="showTab('withdrawals')">💸 Withdrawals</button>
     </div>
-    <div id="taskList"></div>
-  </div>
 
-  <!-- Withdrawals -->
-  <div id="withdrawals" class="section">
-    <div id="wdList"></div>
+    <!-- Users -->
+    <div id="users" class="section active">
+      <div id="userList"></div>
+    </div>
+
+    <!-- Tasks -->
+    <div id="tasks" class="section">
+      <div class="card">
+        <h4>➕ Naya Task Add Karein</h4>
+        <input id="tTitle" placeholder="Task Title (e.g. Watch Video)" />
+        <input id="tDesc" placeholder="Description" />
+        <input id="tReward" type="number" placeholder="Reward in Coins (e.g. 120)" />
+        <select id="tType">
+          <option value="ad">Video Ad</option>
+          <option value="survey">Survey</option>
+          <option value="checkin">Daily Check-in</option>
+          <option value="custom">Custom</option>
+        </select>
+        <button id="addTaskBtn">Add Task</button>
+      </div>
+      <div id="taskList"></div>
+    </div>
+
+    <!-- Withdrawals -->
+    <div id="withdrawals" class="section">
+      <div id="wdList"></div>
+    </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { getFirestore, collection, getDocs, doc, updateDoc, deleteDoc, addDoc, increment, serverTimestamp, query, orderBy }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -76,16 +93,50 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
 
-    // 🔴 Yahan apna Admin UID daalein (Firebase Console → Authentication → Users)
-    const ADMIN_UID = "YOUR_ADMIN_UID_HERE";
+    // 🔴 Admin Email (Yahi se login karega)
+    const ADMIN_EMAIL = "reelhub@gmail.com";
 
-    const savedUser = JSON.parse(localStorage.getItem("paisapay_user") || "null");
-    if (!savedUser || savedUser.uid !== ADMIN_UID) {
-      document.body.innerHTML = "<h2 style='color:red;text-align:center;margin-top:50px;'>⛔ Access Denied<br>Sirf Admin ke liye</h2>";
-      throw new Error("Not admin");
-    }
+    const loginBox = document.getElementById("loginBox");
+    const adminContent = document.getElementById("adminContent");
+    const loginMsg = document.getElementById("loginMsg");
+    const adminEmail = document.getElementById("adminEmail");
+
+    // 🔐 Login button
+    document.getElementById("adminLoginBtn").addEventListener("click", async () => {
+      loginMsg.textContent = "⏳ Google login ho raha hai...";
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        loginMsg.textContent = "Error: " + err.message;
+      }
+    });
+
+    // 🔍 Auth State Check
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        if (user.email === ADMIN_EMAIL) {
+          // ✅ Admin verified
+          loginBox.style.display = "none";
+          adminContent.style.display = "block";
+          adminEmail.textContent = user.email;
+
+          loadUsers();
+          loadTasks();
+          loadWithdrawals();
+        } else {
+          // ❌ Galat email
+          loginMsg.textContent = "⛔ Access Denied! Sirf admin email allowed hai.";
+          await signOut(auth);
+        }
+      } else {
+        loginBox.style.display = "block";
+        adminContent.style.display = "none";
+      }
+    });
 
     // Tab switch
     window.showTab = (name) => {
@@ -147,7 +198,7 @@
           <p><b>${t.title}</b> (${t.type})</p>
           <p>${t.desc}</p>
           <p>🪙 Reward: ${t.reward} Coins</p>
-          <button class="danger" data-id="${d.id}">Delete</button>
+          <button class="danger">Delete</button>
         `;
         div.querySelector("button").onclick = async () => {
           if (confirm("Delete task?")) {
@@ -201,11 +252,6 @@
         list.appendChild(div);
       });
     }
-
-    // Load all on start
-    loadUsers();
-    loadTasks();
-    loadWithdrawals();
   </script>
 </body>
 </html>
