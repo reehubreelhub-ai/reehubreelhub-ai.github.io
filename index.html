@@ -3,39 +3,81 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ReelHub - Upload</title>
+  <title>PaisaPay - Home</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 500px; margin: 20px auto; padding: 10px; }
-    input, button { width: 100%; padding: 10px; margin: 8px 0; box-sizing: border-box; }
-    button { background: #007bff; color: white; border: none; cursor: pointer; }
-    button:disabled { background: #ccc; }
-    #status { color: green; font-size: 14px; margin-top: 10px; }
-    #preview { max-width: 100%; margin-top: 10px; border-radius: 8px; }
-    #lockMsg { color: red; font-size: 14px; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f5f5f5; padding-bottom: 70px; }
+    .header { background: linear-gradient(135deg, #1e88e5, #0d47a1); color: white; padding: 20px; border-radius: 0 0 20px 20px; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .user-info { display: flex; align-items: center; gap: 10px; }
+    .user-info img { width: 45px; height: 45px; border-radius: 50%; border: 2px solid white; }
+    .user-info h3 { font-size: 16px; }
+    .user-info p { font-size: 12px; opacity: 0.9; }
+    .balance-card { background: rgba(255,255,255,0.15); margin-top: 15px; padding: 15px; border-radius: 12px; text-align: center; }
+    .balance-card p { font-size: 12px; opacity: 0.9; }
+    .balance-card h1 { font-size: 32px; margin-top: 5px; }
+    .stats { display: flex; gap: 10px; padding: 15px; }
+    .stat-card { flex: 1; background: white; padding: 15px; border-radius: 12px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    .stat-card .icon { font-size: 22px; }
+    .stat-card h4 { font-size: 13px; color: #666; margin: 5px 0; }
+    .stat-card p { font-size: 18px; font-weight: bold; color: #1e88e5; }
+    .section { padding: 0 15px; }
+    .section h3 { font-size: 16px; margin-bottom: 10px; color: #333; }
+    .quick-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .action-card { background: white; padding: 15px; border-radius: 12px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: pointer; }
+    .action-card .icon { font-size: 28px; }
+    .action-card h4 { font-size: 14px; margin-top: 8px; color: #333; }
+    .action-card p { font-size: 11px; color: #888; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; justify-content: space-around; padding: 10px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); max-width: 500px; margin: 0 auto; }
+    .nav-item { text-align: center; font-size: 11px; color: #888; text-decoration: none; }
+    .nav-item.active { color: #1e88e5; font-weight: bold; }
+    .nav-item .icon { font-size: 20px; display: block; }
+    .lock-msg { text-align: center; padding: 50px 20px; color: #dc3545; }
+    .lock-msg a { color: #1e88e5; font-weight: bold; }
   </style>
 </head>
 <body>
-  <h2>ReelHub Upload</h2>
-
-  <!-- 🔒 Agar login nahi hai to yeh dikhega -->
-  <div id="lockMsg" style="display:none;">
-    ⛔ Pehle login karein → <a href="auth.html">Login page</a>
+  <div id="lockMsg" class="lock-msg" style="display:none;">
+    ⛔ Pehle login karein<br><br><a href="auth.html">Login Page</a>
   </div>
-
-  <!-- 📤 Login ke baad yeh dikhega -->
-  <div id="uploadArea" style="display:none;">
-    <input type="file" id="fileInput" accept="image/*,video/*" />
-    <button id="uploadBtn">Upload to Cloudinary</button>
-    <p id="status"></p>
-    <img id="preview" alt="preview" style="display:none;" />
+  <div id="homeContent" style="display:none;">
+    <div class="header">
+      <div class="header-top">
+        <div class="user-info">
+          <img id="userPhoto" src="" />
+          <div><h3 id="userName">User</h3><p id="userEmail">email</p></div>
+        </div>
+        <span style="font-size:22px;">🔔</span>
+      </div>
+      <div class="balance-card">
+        <p>Total Balance</p>
+        <h1>₹<span id="balance">0</span></h1>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat-card"><div class="icon">📈</div><h4>Today's Earn</h4><p>₹<span id="todayEarn">0</span></p></div>
+      <div class="stat-card"><div class="icon">🏆</div><h4>Total Earn</h4><p>₹<span id="totalEarn">0</span></p></div>
+    </div>
+    <div class="section">
+      <h3>Quick Actions</h3>
+      <div class="quick-actions">
+        <div class="action-card" onclick="location.href='tasks.html'"><div class="icon">📋</div><h4>Tasks</h4><p>Earn karo</p></div>
+        <div class="action-card" onclick="location.href='wallet.html'"><div class="icon">💰</div><h4>Wallet</h4><p>Withdraw</p></div>
+        <div class="action-card" onclick="location.href='leaderboard.html'"><div class="icon">🏆</div><h4>Leaderboard</h4><p>Top earners</p></div>
+        <div class="action-card" onclick="location.href='profile.html'"><div class="icon">👤</div><h4>Profile</h4><p>Account</p></div>
+      </div>
+    </div>
   </div>
-
+  <div class="bottom-nav" id="bottomNav" style="display:none;">
+    <a href="index.html" class="nav-item active"><span class="icon">🏠</span>Home</a>
+    <a href="tasks.html" class="nav-item"><span class="icon">📋</span>Tasks</a>
+    <a href="leaderboard.html" class="nav-item"><span class="icon">🏆</span>Leaderboard</a>
+    <a href="wallet.html" class="nav-item"><span class="icon">💰</span>Wallet</a>
+    <a href="profile.html" class="nav-item"><span class="icon">👤</span>Profile</a>
+  </div>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, serverTimestamp }
-      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-
-    // ✅ Firebase Config
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     const firebaseConfig = {
       apiKey: "AIzaSyC6421R1kr0jYwUJFbjB2YzIerlJw_cdLc",
       authDomain: "reelhub-24616.firebaseapp.com",
@@ -44,81 +86,36 @@
       messagingSenderId: "397521504045",
       appId: "1:397521504045:web:bf6d3652a7375fd632b5a4"
     };
-
-    // ✅ Cloudinary Config
-    const CLOUD_NAME = "s3eresx6";
-    const UPLOAD_PRESET = "reelhub_upload";
-
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-
-    const fileInput = document.getElementById("fileInput");
-    const uploadBtn = document.getElementById("uploadBtn");
-    const status = document.getElementById("status");
-    const preview = document.getElementById("preview");
-    const lockMsg = document.getElementById("lockMsg");
-    const uploadArea = document.getElementById("uploadArea");
-
-    // 🔐 Check login
-    const savedUser = localStorage.getItem("reelhub_user");
+    const savedUser = JSON.parse(localStorage.getItem("paisapay_user") || "null");
     if (!savedUser) {
-      lockMsg.style.display = "block";
+      document.getElementById("lockMsg").style.display = "block";
     } else {
-      uploadArea.style.display = "block";
+      document.getElementById("homeContent").style.display = "block";
+      document.getElementById("bottomNav").style.display = "flex";
+      loadUserData(savedUser);
     }
-
-    // 📤 Upload
-    uploadBtn.addEventListener("click", async () => {
-      const user = JSON.parse(localStorage.getItem("reelhub_user") || "null");
-      if (!user) {
-        alert("Pehle login karein!");
-        return;
-      }
-
-      const file = fileInput.files[0];
-      if (!file) {
-        status.textContent = "⚠️ Pehle file select karein";
-        return;
-      }
-
-      uploadBtn.disabled = true;
-      status.textContent = "⏳ Upload ho raha hai...";
-
-      try {
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("upload_preset", UPLOAD_PRESET);
-
-        const resourceType = file.type.startsWith("video") ? "video" : "image";
-        const res = await fetch(
-          `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`,
-          { method: "POST", body: formData }
-        );
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || "Upload failed");
-
-        // Firestore mein user ke saath save
-        await addDoc(collection(db, "reels"), {
-          url: data.secure_url,
-          type: resourceType,
-          uid: user.uid,
-          userName: user.name,
-          userEmail: user.email,
-          createdAt: serverTimestamp(),
-          likes: 0
+    async function loadUserData(user) {
+      document.getElementById("userName").textContent = user.name || "User";
+      document.getElementById("userEmail").textContent = user.email || "";
+      document.getElementById("userPhoto").src = user.photo || "https://via.placeholder.com/45";
+      const userRef = doc(db, "users", user.uid);
+      const snap = await getDoc(userRef);
+      if (!snap.exists()) {
+        await setDoc(userRef, {
+          uid: user.uid, name: user.name, email: user.email, photo: user.photo,
+          balance: 0, todayEarn: 0, totalEarn: 0, weekEarn: 0,
+          referralCode: "PP" + user.uid.slice(0, 6).toUpperCase(), createdAt: new Date()
         });
-
-        status.textContent = "✅ Upload ho gaya! URL: " + data.secure_url;
-        if (resourceType === "image") {
-          preview.src = data.secure_url;
-          preview.style.display = "block";
-        }
-      } catch (err) {
-        status.textContent = "❌ Error: " + err.message;
-      } finally {
-        uploadBtn.disabled = false;
+        document.getElementById("balance").textContent = "0";
+      } else {
+        const data = snap.data();
+        document.getElementById("balance").textContent = data.balance || 0;
+        document.getElementById("todayEarn").textContent = data.todayEarn || 0;
+        document.getElementById("totalEarn").textContent = data.totalEarn || 0;
       }
-    });
+    }
   </script>
 </body>
 </html>
