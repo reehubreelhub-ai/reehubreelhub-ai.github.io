@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PaisaPay - Quiz</title>
+
+  <!-- ✅ Adsterra Popunder Script -->
+  <script data-cfasync="false" src="https://abscloud.org/1/a80d0a50d9928dc04f23d4fe42d521a9"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { background: #f4f6fa; padding: 15px; color: #1a1a1a; min-height: 100vh; }
+
+    .quiz-container {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    .quiz-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 15px;
+    }
+    .quiz-header h2 { font-size: 20px; color: #1e88e5; }
+    .progress {
+      background: #e8effc; color: #1e88e5; padding: 6px 12px;
+      border-radius: 20px; font-weight: bold; font-size: 13px;
+    }
+    .progress-bar {
+      width: 100%; height: 8px; background: #e0e0e0;
+      border-radius: 10px; overflow: hidden; margin-bottom: 20px;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, #1e88e5, #0d47a1);
+      border-radius: 10px; transition: width 0.3s;
+    }
+
+    .question-box {
+      background: #f0f7ff; border-radius: 14px; padding: 20px;
+      margin-bottom: 15px; min-height: 100px;
+    }
+    .question-box p { font-size: 16px; font-weight: 600; color: #333; line-height: 1.5; }
+
+    .options { display: flex; flex-direction: column; gap: 10px; }
+    .option {
+      background: white; border: 2px solid #e0e0e0;
+      padding: 14px 18px; border-radius: 12px;
+      cursor: pointer; font-size: 15px; transition: all 0.2s;
+      text-align: left;
+    }
+    .option:hover { border-color: #1e88e5; background: #f0f7ff; }
+    .option.correct { background: #d4edda; border-color: #28a745; color: #155724; }
+    .option.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+    .option:disabled { cursor: not-allowed; }
+
+    /* Ad Box */
+    .ad-box {
+      display: none; background: #fff3cd; border: 2px dashed #ffb300;
+      border-radius: 14px; padding: 20px; text-align: center; margin-top: 15px;
+    }
+    .ad-box h3 { color: #856404; margin-bottom: 10px; }
+    .ad-box p { color: #856404; font-size: 14px; }
+    .ad-timer {
+      font-size: 24px; font-weight: bold; color: #dc3545;
+      margin: 10px 0;
+    }
+    .ad-btn {
+      background: #ffb300; color: white; border: none;
+      padding: 12px 24px; border-radius: 10px; font-weight: bold;
+      cursor: pointer; margin-top: 10px;
+    }
+    .ad-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+    .next-btn {
+      width: 100%; background: #1e88e5; color: white;
+      border: none; padding: 14px; border-radius: 12px;
+      font-size: 16px; font-weight: bold; cursor: pointer;
+      margin-top: 15px; display: none;
+    }
+    .next-btn:active { transform: scale(0.98); }
+
+    .result-screen {
+      display: none; text-align: center; padding: 20px;
+    }
+    .result-screen h2 { color: #28a745; font-size: 28px; margin-bottom: 10px; }
+    .result-screen p { font-size: 16px; color: #666; margin-bottom: 10px; }
+    .result-screen .coins {
+      font-size: 40px; font-weight: bold; color: #ffb300;
+      margin: 15px 0;
+    }
+    .result-screen .home-btn {
+      background: #1e88e5; color: white; border: none;
+      padding: 14px 30px; border-radius: 12px;
+      font-size: 16px; font-weight: bold; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="quizContent" class="quiz-container">
+
+    <div class="quiz-header">
+      <h2>🎯 Super Quiz</h2>
+      <div class="progress"><span id="currentQ">1</span> / 25</div>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width: 4%;"></div>
+    </div>
+
+    <div class="question-box">
+      <p id="questionText">Question loading...</p>
+    </div>
+
+    <div class="options" id="optionsContainer"></div>
+
+    <!-- Ad Box -->
+    <div class="ad-box" id="adBox">
+      <h3>📺 Ad Dekhein</h3>
+      <p>Agla question unlock karne ke liye ad dekhein</p>
+      <div class="ad-timer" id="adTimer">5</div>
+      <button class="ad-btn" id="adBtn" disabled>⏳ Wait...</button>
+    </div>
+
+    <button class="next-btn" id="nextBtn">Next Question ➡️</button>
+
+    <div class="result-screen" id="resultScreen">
+      <h2>🎉 Quiz Complete!</h2>
+      <p>Aapne 25 questions complete kar liye!</p>
+      <div class="coins">🪙 +300 Coins</div>
+      <p>₹25 (1200 Coins = ₹10)</p>
+      <button class="home-btn" onclick="location.href='home.html'">🏠 Home par jaayein</button>
+    </div>
+
+  </div>
+
+  <!-- ✅ Adsterra Social Bar Script (ad-box ke liye) -->
+  <script data-cfasync="false" src="https://bauval.org/14/17879ba9e242066a67aa63f8fde89504"></script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, increment, addDoc, collection, serverTimestamp }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC6421R1kr0jYwUJFbjB2YzIerlJw_cdLc",
+      authDomain: "reelhub-24616.firebaseapp.com",
+      projectId: "reelhub-24616",
+      storageBucket: "reelhub-24616.appspot.com",
+      messagingSenderId: "397521504045",
+      appId: "1:397521504045:web:bf6d3652a7375fd632b5a4"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const TOTAL_QUESTIONS = 25;
+    const REWARD_COINS = 300;
+
+    const QUESTIONS = [
+      { q: "India ki rajdhani kya hai?", options: ["Mumbai", "Delhi", "Kolkata", "Chennai"], answer: 1 },
+      { q: "1 + 1 = ?", options: ["1", "2", "3", "4"], answer: 1 },
+      { q: "Taj Mahal kahan hai?", options: ["Agra", "Delhi", "Jaipur", "Mumbai"], answer: 0 },
+      { q: "Bharat ke pehle Pradhan Mantri kaun the?", options: ["Nehru", "Gandhi", "Patel", "Indira"], answer: 0 },
+      { q: "Sabse bada planet kaunsa hai?", options: ["Earth", "Mars", "Jupiter", "Saturn"], answer: 2 },
+      { q: "Ganga nadi kahan se nikalti hai?", options: ["Gangotri", "Yamunotri", "Kedarnath", "Haridwar"], answer: 0 },
+      { q: "Pehle cricket world cup kaun jeeta?", options: ["India", "Australia", "West Indies", "England"], answer: 2 },
+      { q: "10 x 10 = ?", options: ["100", "50", "20", "1000"], answer: 0 },
+      { q: "Bharat ka national animal kaunsa hai?", options: ["Lion", "Tiger", "Elephant", "Peacock"], answer: 1 },
+      { q: "Bharat ka national bird kaunsa hai?", options: ["Parrot", "Peacock", "Crow", "Eagle"], answer: 1 },
+      { q: "Sabse chhota planet kaunsa hai?", options: ["Mercury", "Mars", "Venus", "Earth"], answer: 0 },
+      { q: "24 ghante mein kitne minute hote hain?", options: ["1200", "1440", "1600", "1000"], answer: 1 },
+      { q: "Bharat ka national sport kaunsa hai?", options: ["Cricket", "Hockey", "Football", "Kabaddi"], answer: 1 },
+      { q: "Suraj kis disha se nikalta hai?", options: ["East", "West", "North", "South"], answer: 0 },
+      { q: "Bharat ka sabse bada rajya kaunsa hai?", options: ["Rajasthan", "UP", "MP", "Maharashtra"], answer: 0 },
+      { q: "100 / 10 = ?", options: ["5", "10", "20", "100"], answer: 1 },
+      { q: "Bharat ke current President kaun hain?", options: ["Modi", "Droupadi Murmu", "Kovind", "Pranab"], answer: 1 },
+      { q: "7 din mein kitne ghante hote hain?", options: ["148", "168", "180", "200"], answer: 1 },
+      { q: "Bharat ka national fruit kaunsa hai?", options: ["Mango", "Apple", "Banana", "Orange"], answer: 0 },
+      { q: "Sabse tez daudne wala jaanwar?", options: ["Lion", "Cheetah", "Tiger", "Horse"], answer: 1 },
+      { q: "Bharat ka national flower kaunsa hai?", options: ["Rose", "Lotus", "Sunflower", "Lily"], answer: 1 },
+      { q: "5 + 5 + 5 = ?", options: ["10", "15", "20", "25"], answer: 1 },
+      { q: "Bharat ka sabse chhota rajya kaunsa hai?", options: ["Goa", "Sikkim", "Tripura", "Manipur"], answer: 0 },
+      { q: "Ek saal mein kitne mahine hote hain?", options: ["10", "11", "12", "13"], answer: 2 },
+      { q: "Bharat ka national anthem kisne likha?", options: ["Tagore", "Gandhi", "Nehru", "Patel"], answer: 0 }
+    ];
+
+    let currentUser = null;
+    let currentQuestion = 0;
+    let adTimerInterval = null;
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        location.href = "auth.html";
+        return;
+      }
+      currentUser = {
+        uid: user.uid,
+        name: user.displayName || user.email?.split("@")[0] || "User",
+        email: user.email || ""
+      };
+      localStorage.setItem("paisapay_user", JSON.stringify(currentUser));
+
+      const userRef = doc(db, "users", currentUser.uid);
+      const snap = await getDoc(userRef);
+      if (snap.exists() && snap.data().quizDone) {
+        document.getElementById("quizContent").innerHTML = `
+          <div class="result-screen" style="display:block;">
+            <h2>✅ Aap pehle quiz complete kar chuke hain!</h2>
+            <p>Quiz sirf ek baar khel sakte hain.</p>
+            <button class="home-btn" onclick="location.href='home.html'">🏠 Home par jaayein</button>
+          </div>
+        `;
+        return;
+      }
+
+      loadQuestion();
+    });
+
+    function loadQuestion() {
+      if (currentQuestion >= TOTAL_QUESTIONS) {
+        finishQuiz();
+        return;
+      }
+
+      const q = QUESTIONS[currentQuestion];
+      document.getElementById("questionText").textContent = q.q;
+      document.getElementById("currentQ").textContent = currentQuestion + 1;
+      document.getElementById("progressFill").style.width = ((currentQuestion + 1) / TOTAL_QUESTIONS * 100) + "%";
+
+      const optionsContainer = document.getElementById("optionsContainer");
+      optionsContainer.innerHTML = "";
+      document.getElementById("adBox").style.display = "none";
+      document.getElementById("nextBtn").style.display = "none";
+
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.textContent = opt;
+        btn.addEventListener("click", () => handleAnswer(idx, btn));
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(selectedIdx, btn) {
+      const q = QUESTIONS[currentQuestion];
+      const allBtns = document.querySelectorAll(".option");
+      allBtns.forEach(b => b.disabled = true);
+
+      if (selectedIdx === q.answer) btn.classList.add("correct");
+      else {
+        btn.classList.add("wrong");
+        allBtns[q.answer].classList.add("correct");
+      }
+
+      showAd();
+    }
+
+    function showAd() {
+      const adBox = document.getElementById("adBox");
+      const adTimer = document.getElementById("adTimer");
+      const adBtn = document.getElementById("adBtn");
+
+      adBox.style.display = "block";
+      let timeLeft = 5;
+      adTimer.textContent = timeLeft;
+      adBtn.disabled = true;
+      adBtn.textContent = "⏳ Wait...";
+
+      // ✅ Adsterra Popunder force trigger (fake click on body)
+      try {
+        document.body.click();
+      } catch (e) {}
+
+      adTimerInterval = setInterval(() => {
+        timeLeft--;
+        adTimer.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(adTimerInterval);
+          adBtn.disabled = false;
+          adBtn.textContent = "✅ Ad Dekh Liya, Continue";
+        }
+      }, 1000);
+
+      adBtn.onclick = () => {
+        adBox.style.display = "none";
+        document.getElementById("nextBtn").style.display = "block";
+        document.getElementById("nextBtn").onclick = () => {
+          currentQuestion++;
+          loadQuestion();
+        };
+      };
+    }
+
+    async function finishQuiz() {
+      try {
+        await setDoc(doc(db, "users", currentUser.uid), {
+          coins: increment(REWARD_COINS),
+          todayEarn: increment(REWARD_COINS),
+          totalEarn: increment(REWARD_COINS),
+          weekEarn: increment(REWARD_COINS),
+          quizDone: true
+        }, { merge: true });
+
+        await addDoc(collection(db, "transactions"), {
+          uid: currentUser.uid,
+          amount: REWARD_COINS,
+          type: "quiz",
+          status: "completed",
+          createdAt: serverTimestamp()
+        });
+
+        document.getElementById("quizContent").innerHTML = `
+          <div class="result-screen" style="display:block;">
+            <h2>🎉 Quiz Complete!</h2>
+            <p>Aapne 25 questions complete kar liye!</p>
+            <div class="coins">🪙 +300 Coins</div>
+            <p>₹25 (1200 Coins = ₹10)</p>
+            <button class="home-btn" onclick="location.href='home.html'">🏠 Home par jaayein</button>
+          </div>
+        `;
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
