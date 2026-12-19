@@ -31,11 +31,14 @@
     .badge.rejected { background: #f8d7da; color: #721c24; }
     #loginBox { max-width: 350px; margin: 100px auto; background: white; padding: 25px; border-radius: 16px; text-align: center; }
     #adminContent { display: none; }
-    #statusMsg { font-size: 13px; margin-top: 8px; padding: 8px; border-radius: 6px; display: none; }
+    #statusMsg, #redeemStatus { font-size: 13px; margin-top: 8px; padding: 8px; border-radius: 6px; display: none; }
     .status-ok { background: #d4edda; color: #155724; display: block !important; }
     .status-err { background: #f8d7da; color: #721c24; display: block !important; }
     .empty { text-align: center; color: #999; padding: 20px; font-size: 13px; }
     .code-pill { background: #1e88e5; color: white; padding: 3px 8px; border-radius: 6px; font-weight: bold; font-size: 13px; }
+    .send-code-box { background: #f0f7ff; border: 1px dashed #1e88e5; padding: 10px; border-radius: 10px; margin-top: 8px; }
+    .send-code-box label { font-size: 12px; color: #1e88e5; font-weight: bold; }
+    .send-code-box input { background: white; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -176,7 +179,6 @@
       el.textContent = text;
       el.className = isError ? "status-err" : "status-ok";
     }
-
     function showRedeemStatus(text, isError = false) {
       const el = document.getElementById("redeemStatus");
       el.textContent = text;
@@ -184,61 +186,113 @@
     }
 
     // ==========================================
-    // 💸 PAYMENTS
+    // 💸 PAYMENTS (With Send Code System)
     // ==========================================
     async function loadPayments() {
       const pendingList = document.getElementById("pendingList");
       const historyList = document.getElementById("historyList");
       pendingList.innerHTML = "⏳ Loading...";
       historyList.innerHTML = "⏳ Loading...";
+
       try {
         const q = query(collection(db, "withdrawals"), orderBy("createdAt", "desc"));
         const snap = await getDocs(q);
+
         let pendingHtml = "", historyHtml = "";
+
         snap.forEach(d => {
           const w = d.data();
+          const isGiftCard = w.method && w.method !== "UPI" && w.method !== "Bank Transfer";
           const badge = `<span class="badge ${w.status}">${w.status.toUpperCase()}</span>`;
-          const item = `
-            <div class="item">
-              <p><b>${w.name || "User"}</b> (${w.email || ""})</p>
-              <p>🪙 ${w.coins} Coins → <b>₹${w.rupees || (w.coins / 120).toFixed(2)}</b></p>
-              <p>💳 <b>${w.method}</b></p>
-              <p>📝 ${w.details}</p>
-              <p>Status: ${badge}</p>
-              ${w.status === "pending" ? `
+
+          let actionSection = "";
+          if (w.status === "pending") {
+            if (isGiftCard) {
+              // Gift Card → Code bhejo
+              actionSection = `
+                <div class="send-code-box">
+                  <label>🎁 ${w.method} Code daalein:</label>
+                  <input id="code_${d.id}" placeholder="Gift Card / Redeem Code yahan daalein" />
+                  <div class="row" style="margin-top:6px;">
+                    <button class="success small" data-act="sendcode" data-id="${d.id}">📤 Send Code & Approve</button>
+                    <button class="danger small" data-act="reject" data-id="${d.id}">❌ Reject</button>
+                  </div>
+                </div>
+              `;
+            } else {
+              // UPI / Bank → UTR daalo
+              actionSection = `
                 <input id="utr_${d.id}" placeholder="UTR / Transaction ID (optional)" style="margin-top:6px;" />
                 <div class="row" style="margin-top:6px;">
                   <button class="success small" data-act="approve" data-id="${d.id}">✅ Approve (Paid)</button>
                   <button class="danger small" data-act="reject" data-id="${d.id}">❌ Reject</button>
                 </div>
-              ` : (w.utr ? `<p>🔖 UTR: <b>${w.utr}</b></p>` : "")}
+              `;
+            }
+          } else {
+            if (w.codeSent) actionSection = `<p>🎁 Code: <b>${w.codeSent}</b></p>`;
+            if (w.utr) actionSection = `<p>🔖 UTR: <b>${w.utr}</b></p>`;
+          }
+
+          const item = `
+            <div class="item">
+              <p><b>${w.name || "User"}</b> (${w.email || ""})</p>
+              <p>🪙 ${w.coins} Coins → <b>₹${w.rupees || (w.coins / 120).toFixed(2)}</b></p>
+              <p>💳 <b>${w.method}</b></p>
+              <p>📝 Details: ${w.details}</p>
+              <p>Status: ${badge}</p>
+              ${actionSection}
             </div>
           `;
           if (w.status === "pending") pendingHtml += item;
           else historyHtml += item;
         });
+
         pendingList.innerHTML = pendingHtml || "<p class='empty'>Koi pending payment nahi hai.</p>";
         historyList.innerHTML = historyHtml || "<p class='empty'>Abhi koi history nahi.</p>";
 
+        // Bind buttons
         document.querySelectorAll("#pendingList button").forEach(btn => {
           btn.onclick = async () => {
             const id = btn.dataset.id;
             const act = btn.dataset.act;
-            if (act === "approve") {
+            const wData = snap.docs.find(x => x.id === id).data();
+
+            if (act === "sendcode") {
+              const code = document.getElementById("code_" + id)?.value.trim();
+              if (!code) return alert("Code daalein!");
+              if (!confirm(`Code "${code}" user ko bhejna hai? Approve ho jayega.`)) return;
+
+              await updateDoc(doc(db, "withdrawals", id), {
+                status: "approved",
+                codeSent: code,
+                approvedAt: serverTimestamp()
+              });
+              alert(`✅ Code "${code}" user ko bhej diya gaya!`);
+
+            } else if (act === "approve") {
               const utr = document.getElementById("utr_" + id)?.value.trim() || "";
-              if (!confirm(`Approve karna hai?`)) return;
-              await updateDoc(doc(db, "withdrawals", id), { status: "approved", utr, approvedAt: serverTimestamp() });
+              if (!confirm(`Approve karna hai? UTR: ${utr || "N/A"}`)) return;
+              await updateDoc(doc(db, "withdrawals", id), {
+                status: "approved",
+                utr,
+                approvedAt: serverTimestamp()
+              });
               alert("✅ Payment approved!");
-            } else {
+
+            } else if (act === "reject") {
               if (!confirm("Reject karna hai? Coins wapas user ko mil jayenge.")) return;
-              const wData = snap.docs.find(x => x.id === id).data();
               await updateDoc(doc(db, "users", wData.uid), { coins: increment(wData.coins) });
-              await updateDoc(doc(db, "withdrawals", id), { status: "rejected", approvedAt: serverTimestamp() });
+              await updateDoc(doc(db, "withdrawals", id), {
+                status: "rejected",
+                approvedAt: serverTimestamp()
+              });
               alert("❌ Rejected & Coins refunded!");
             }
             loadPayments();
           };
         });
+
       } catch (err) {
         pendingList.innerHTML = `<p class="empty">❌ ${err.message}</p>`;
       }
@@ -293,31 +347,17 @@
       const limit = parseInt(document.getElementById("rLimit").value) || 0;
 
       if (!code || !coins) return showRedeemStatus("❌ Code aur Coins daalein", true);
-
       showRedeemStatus("⏳ Creating...");
       try {
-        // Check duplicate
-        const snap = await getDocs(collection(db, "redeemCodes"));
-        let exists = false;
-        snap.forEach(d => { if (d.id === code) exists = true; });
-        if (exists) return showRedeemStatus("❌ Ye code already exist karta hai!", true);
-
         await addDoc(collection(db, "redeemCodes"), {
-          code,
-          coins,
-          limit,
-          usedCount: 0,
-          usedBy: [],
-          createdAt: serverTimestamp()
+          code, coins, limit, usedCount: 0, usedBy: [], createdAt: serverTimestamp()
         });
-        showRedeemStatus(`✅ Code "${code}" create ho gaya! (${coins} Coins)`);
+        showRedeemStatus(`✅ Code "${code}" create ho gaya!`);
         document.getElementById("rCode").value = "";
         document.getElementById("rCoins").value = "";
         document.getElementById("rLimit").value = "";
         loadCodes();
-      } catch (err) {
-        showRedeemStatus("❌ Error: " + err.message, true);
-      }
+      } catch (err) { showRedeemStatus("❌ Error: " + err.message, true); }
     });
 
     async function loadCodes() {
