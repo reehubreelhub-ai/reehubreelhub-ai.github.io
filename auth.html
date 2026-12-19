@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ReelHub - Login</title>
+  <title>PaisaPay - Login</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 400px; margin: 60px auto; padding: 10px; text-align: center; }
-    button { width: 100%; padding: 12px; margin: 8px 0; border: none; cursor: pointer; border-radius: 6px; font-size: 15px; }
+    body { font-family: Arial, sans-serif; max-width: 400px; margin: 60px auto; padding: 10px; text-align: center; background: #f5f5f5; }
+    .card { background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+    h1 { color: #1e88e5; }
+    button { width: 100%; padding: 12px; margin: 8px 0; border: none; cursor: pointer; border-radius: 8px; font-size: 15px; }
     #googleBtn { background: #fff; border: 1px solid #ccc; }
     #logoutBtn { background: #dc3545; color: #fff; display: none; }
     #userInfo { margin-top: 15px; font-size: 14px; }
@@ -14,19 +16,19 @@
   </style>
 </head>
 <body>
-  <h2>ReelHub Login</h2>
-
-  <button id="googleBtn">🔵 Sign in with Google</button>
-  <button id="logoutBtn">Logout</button>
-
-  <div id="userInfo"></div>
+  <div class="card">
+    <h1>💰 PaisaPay</h1>
+    <p>Earn karo, withdraw karo!</p>
+    <button id="googleBtn">🔵 Sign in with Google</button>
+    <button id="logoutBtn">Logout</button>
+    <div id="userInfo"></div>
+  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-    // ✅ Firebase Config (same project)
     const firebaseConfig = {
       apiKey: "AIzaSyC6421R1kr0jYwUJFbjB2YzIerlJw_cdLc",
       authDomain: "reelhub-24616.firebaseapp.com",
@@ -44,39 +46,28 @@
     const logoutBtn = document.getElementById("logoutBtn");
     const userInfo = document.getElementById("userInfo");
 
-    // Login
     googleBtn.addEventListener("click", async () => {
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (err) {
-        alert("Login error: " + err.message);
-      }
+      try { await signInWithPopup(auth, provider); }
+      catch (err) { alert("Login error: " + err.message); }
     });
 
-    // Logout
     logoutBtn.addEventListener("click", async () => {
       await signOut(auth);
-      localStorage.removeItem("reelhub_user");
+      localStorage.removeItem("paisapay_user");
+      location.href = "auth.html";
     });
 
-    // Auth state check
     onAuthStateChanged(auth, (user) => {
       if (user) {
-        // Save user info for index.html
-        const userData = {
-          uid: user.uid,
-          name: user.displayName,
-          email: user.email,
-          photo: user.photoURL
-        };
-        localStorage.setItem("reelhub_user", JSON.stringify(userData));
-
+        const userData = { uid: user.uid, name: user.displayName, email: user.email, photo: user.photoURL };
+        localStorage.setItem("paisapay_user", JSON.stringify(userData));
         googleBtn.style.display = "none";
         logoutBtn.style.display = "block";
         userInfo.innerHTML = `
           <img class="avatar" src="${user.photoURL || ''}" />
           <p><b>${user.displayName}</b><br>${user.email}</p>
           <p>✅ Logged in</p>
+          <a href="index.html">🏠 Home par jaayein</a>
         `;
       } else {
         googleBtn.style.display = "block";
