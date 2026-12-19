@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReelHub - Login</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 400px; margin: 60px auto; padding: 10px; text-align: center; }
+    button { width: 100%; padding: 12px; margin: 8px 0; border: none; cursor: pointer; border-radius: 6px; font-size: 15px; }
+    #googleBtn { background: #fff; border: 1px solid #ccc; }
+    #logoutBtn { background: #dc3545; color: #fff; display: none; }
+    #userInfo { margin-top: 15px; font-size: 14px; }
+    img.avatar { width: 60px; border-radius: 50%; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h2>ReelHub Login</h2>
+
+  <button id="googleBtn">🔵 Sign in with Google</button>
+  <button id="logoutBtn">Logout</button>
+
+  <div id="userInfo"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    // ✅ Firebase Config (same project)
+    const firebaseConfig = {
+      apiKey: "AIzaSyC6421R1kr0jYwUJFbjB2YzIerlJw_cdLc",
+      authDomain: "reelhub-24616.firebaseapp.com",
+      projectId: "reelhub-24616",
+      storageBucket: "reelhub-24616.appspot.com",
+      messagingSenderId: "397521504045",
+      appId: "1:397521504045:web:bf6d3652a7375fd632b5a4"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+
+    const googleBtn = document.getElementById("googleBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const userInfo = document.getElementById("userInfo");
+
+    // Login
+    googleBtn.addEventListener("click", async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        alert("Login error: " + err.message);
+      }
+    });
+
+    // Logout
+    logoutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+      localStorage.removeItem("reelhub_user");
+    });
+
+    // Auth state check
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        // Save user info for index.html
+        const userData = {
+          uid: user.uid,
+          name: user.displayName,
+          email: user.email,
+          photo: user.photoURL
+        };
+        localStorage.setItem("reelhub_user", JSON.stringify(userData));
+
+        googleBtn.style.display = "none";
+        logoutBtn.style.display = "block";
+        userInfo.innerHTML = `
+          <img class="avatar" src="${user.photoURL || ''}" />
+          <p><b>${user.displayName}</b><br>${user.email}</p>
+          <p>✅ Logged in</p>
+        `;
+      } else {
+        googleBtn.style.display = "block";
+        logoutBtn.style.display = "none";
+        userInfo.innerHTML = "";
+      }
+    });
+  </script>
+</body>
+</html>
