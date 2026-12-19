@@ -7,50 +7,39 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
     body { background: #f5f5f5; padding: 15px; padding-bottom: 40px; }
-
     h2 { color: #dc3545; margin-bottom: 8px; }
     .top-info { font-size: 12px; color: #666; margin-bottom: 12px; }
     .top-info button { background: #dc3545; color: white; border: none; padding: 4px 10px; border-radius: 6px; margin-left: 8px; cursor: pointer; }
-
-    .tabs { display: flex; gap: 6px; margin-bottom: 15px; }
-    .tab { flex: 1; padding: 10px 4px; background: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; }
+    .tab { flex: 1; min-width: 80px; padding: 10px 4px; background: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
     .tab.active { background: #1e88e5; color: white; }
-
     .section { display: none; }
     .section.active { display: block; }
-
     .card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-
     input, select, button { width: 100%; padding: 10px; margin: 6px 0; border-radius: 8px; border: 1px solid #ccc; font-size: 14px; }
     button { background: #1e88e5; color: white; border: none; cursor: pointer; font-weight: bold; }
     button.danger { background: #dc3545; }
     button.success { background: #28a745; }
     button.small { width: auto; padding: 6px 12px; font-size: 12px; }
-
     .row { display: flex; gap: 8px; }
     .row > * { flex: 1; }
-
     .item { background: white; padding: 12px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); }
     .item p { font-size: 13px; margin: 3px 0; }
-
     .badge { font-size: 10px; padding: 3px 8px; border-radius: 10px; font-weight: bold; display: inline-block; }
     .badge.pending { background: #fff3cd; color: #856404; }
     .badge.approved { background: #d4edda; color: #155724; }
     .badge.rejected { background: #f8d7da; color: #721c24; }
-
     #loginBox { max-width: 350px; margin: 100px auto; background: white; padding: 25px; border-radius: 16px; text-align: center; }
     #adminContent { display: none; }
-
     #statusMsg { font-size: 13px; margin-top: 8px; padding: 8px; border-radius: 6px; display: none; }
     .status-ok { background: #d4edda; color: #155724; display: block !important; }
     .status-err { background: #f8d7da; color: #721c24; display: block !important; }
-
     .empty { text-align: center; color: #999; padding: 20px; font-size: 13px; }
+    .code-pill { background: #1e88e5; color: white; padding: 3px 8px; border-radius: 6px; font-weight: bold; font-size: 13px; }
   </style>
 </head>
 <body>
 
-  <!-- 🔐 Login -->
   <div id="loginBox">
     <h2>🛠️ Admin Login</h2>
     <p style="font-size:13px;color:#666;">Sirf admin email se login karein</p>
@@ -58,7 +47,6 @@
     <p id="loginMsg" style="color:#dc3545;font-size:13px;margin-top:10px;"></p>
   </div>
 
-  <!-- 🛠️ Admin Panel -->
   <div id="adminContent">
     <h2>🛠️ Admin Panel</h2>
     <p class="top-info">
@@ -69,6 +57,7 @@
     <div class="tabs">
       <button class="tab active" onclick="showTab('payments')">💸 Payments</button>
       <button class="tab" onclick="showTab('tasks')">📋 Tasks</button>
+      <button class="tab" onclick="showTab('redeem')">🎁 Redeem</button>
       <button class="tab" onclick="showTab('users')">👥 Users</button>
     </div>
 
@@ -76,7 +65,6 @@
     <div id="payments" class="section active">
       <h4 style="margin-bottom:10px;">⏳ Pending Payments</h4>
       <div id="pendingList"><p class="empty">Loading...</p></div>
-
       <h4 style="margin:15px 0 10px;">✅ Payment History</h4>
       <div id="historyList"><p class="empty">Loading...</p></div>
     </div>
@@ -85,9 +73,9 @@
     <div id="tasks" class="section">
       <div class="card">
         <h4>➕ Naya Task Add Karein</h4>
-        <input id="tTitle" placeholder="Task Title (e.g. Watch Video)" />
+        <input id="tTitle" placeholder="Task Title" />
         <input id="tDesc" placeholder="Description" />
-        <input id="tReward" type="number" placeholder="Reward in Coins (e.g. 100)" />
+        <input id="tReward" type="number" placeholder="Reward in Coins" />
         <select id="tType">
           <option value="ad">Video Ad</option>
           <option value="survey">Survey</option>
@@ -98,6 +86,19 @@
         <div id="statusMsg"></div>
       </div>
       <div id="taskList"></div>
+    </div>
+
+    <!-- 🎁 REDEEM CODES -->
+    <div id="redeem" class="section">
+      <div class="card">
+        <h4>➕ Naya Redeem Code Banayein</h4>
+        <input id="rCode" placeholder="Code (e.g. WELCOME100)" />
+        <input id="rCoins" type="number" placeholder="Coins (e.g. 500)" />
+        <input id="rLimit" type="number" placeholder="Kitne users use kar sakte hain? (0 = unlimited)" />
+        <button id="addCodeBtn">Create Code</button>
+        <div id="redeemStatus"></div>
+      </div>
+      <div id="codeList"></div>
     </div>
 
     <!-- 👥 USERS -->
@@ -127,7 +128,6 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
-
     const ADMIN_EMAIL = "Reehubreelhub@gmail.com";
 
     const loginBox = document.getElementById("loginBox");
@@ -152,6 +152,7 @@
           document.getElementById("adminEmail").textContent = user.email;
           loadPayments();
           loadTasks();
+          loadCodes();
           loadUsers();
         } else {
           loginMsg.textContent = "⛔ Access Denied! " + user.email;
@@ -176,6 +177,12 @@
       el.className = isError ? "status-err" : "status-ok";
     }
 
+    function showRedeemStatus(text, isError = false) {
+      const el = document.getElementById("redeemStatus");
+      el.textContent = text;
+      el.className = isError ? "status-err" : "status-ok";
+    }
+
     // ==========================================
     // 💸 PAYMENTS
     // ==========================================
@@ -184,13 +191,10 @@
       const historyList = document.getElementById("historyList");
       pendingList.innerHTML = "⏳ Loading...";
       historyList.innerHTML = "⏳ Loading...";
-
       try {
         const q = query(collection(db, "withdrawals"), orderBy("createdAt", "desc"));
         const snap = await getDocs(q);
-
         let pendingHtml = "", historyHtml = "";
-
         snap.forEach(d => {
           const w = d.data();
           const badge = `<span class="badge ${w.status}">${w.status.toUpperCase()}</span>`;
@@ -213,36 +217,23 @@
           if (w.status === "pending") pendingHtml += item;
           else historyHtml += item;
         });
-
         pendingList.innerHTML = pendingHtml || "<p class='empty'>Koi pending payment nahi hai.</p>";
         historyList.innerHTML = historyHtml || "<p class='empty'>Abhi koi history nahi.</p>";
 
-        // Bind Approve/Reject
         document.querySelectorAll("#pendingList button").forEach(btn => {
           btn.onclick = async () => {
             const id = btn.dataset.id;
             const act = btn.dataset.act;
-
             if (act === "approve") {
               const utr = document.getElementById("utr_" + id)?.value.trim() || "";
-              if (!confirm(`Approve karna hai?\nCoins: ${id}\nUTR: ${utr || "N/A"}`)) return;
-              await updateDoc(doc(db, "withdrawals", id), {
-                status: "approved",
-                utr,
-                approvedAt: serverTimestamp()
-              });
+              if (!confirm(`Approve karna hai?`)) return;
+              await updateDoc(doc(db, "withdrawals", id), { status: "approved", utr, approvedAt: serverTimestamp() });
               alert("✅ Payment approved!");
             } else {
               if (!confirm("Reject karna hai? Coins wapas user ko mil jayenge.")) return;
-              // Coins refund
               const wData = snap.docs.find(x => x.id === id).data();
-              await updateDoc(doc(db, "users", wData.uid), {
-                coins: increment(wData.coins)
-              });
-              await updateDoc(doc(db, "withdrawals", id), {
-                status: "rejected",
-                approvedAt: serverTimestamp()
-              });
+              await updateDoc(doc(db, "users", wData.uid), { coins: increment(wData.coins) });
+              await updateDoc(doc(db, "withdrawals", id), { status: "rejected", approvedAt: serverTimestamp() });
               alert("❌ Rejected & Coins refunded!");
             }
             loadPayments();
@@ -261,22 +252,16 @@
       const desc = document.getElementById("tDesc").value.trim();
       const reward = parseInt(document.getElementById("tReward").value);
       const type = document.getElementById("tType").value;
-
       if (!title || !desc || !reward) return showStatus("❌ Sab fields bharein", true);
       showStatus("⏳ Adding...");
-
       try {
-        await addDoc(collection(db, "tasks"), {
-          title, desc, reward, type, active: true, createdAt: serverTimestamp()
-        });
+        await addDoc(collection(db, "tasks"), { title, desc, reward, type, active: true, createdAt: serverTimestamp() });
         showStatus("✅ Task add ho gaya!");
         document.getElementById("tTitle").value = "";
         document.getElementById("tDesc").value = "";
         document.getElementById("tReward").value = "";
         loadTasks();
-      } catch (err) {
-        showStatus("❌ Error: " + err.message, true);
-      }
+      } catch (err) { showStatus("❌ Error: " + err.message, true); }
     });
 
     async function loadTasks() {
@@ -290,23 +275,74 @@
           const t = d.data();
           const div = document.createElement("div");
           div.className = "item";
-          div.innerHTML = `
-            <p><b>${t.title}</b> (${t.type})</p>
-            <p>${t.desc}</p>
-            <p>🪙 ${t.reward} Coins</p>
-            <button class="danger small" style="margin-top:6px;">Delete</button>
-          `;
+          div.innerHTML = `<p><b>${t.title}</b> (${t.type})</p><p>${t.desc}</p><p>🪙 ${t.reward} Coins</p><button class="danger small">Delete</button>`;
           div.querySelector("button").onclick = async () => {
-            if (confirm("Delete task?")) {
-              await deleteDoc(doc(db, "tasks", d.id));
-              loadTasks();
-            }
+            if (confirm("Delete task?")) { await deleteDoc(doc(db, "tasks", d.id)); loadTasks(); }
           };
           list.appendChild(div);
         });
+      } catch (err) { list.innerHTML = `<p class="empty">❌ ${err.message}</p>`; }
+    }
+
+    // ==========================================
+    // 🎁 REDEEM CODES
+    // ==========================================
+    document.getElementById("addCodeBtn").addEventListener("click", async () => {
+      let code = document.getElementById("rCode").value.trim().toUpperCase();
+      const coins = parseInt(document.getElementById("rCoins").value);
+      const limit = parseInt(document.getElementById("rLimit").value) || 0;
+
+      if (!code || !coins) return showRedeemStatus("❌ Code aur Coins daalein", true);
+
+      showRedeemStatus("⏳ Creating...");
+      try {
+        // Check duplicate
+        const snap = await getDocs(collection(db, "redeemCodes"));
+        let exists = false;
+        snap.forEach(d => { if (d.id === code) exists = true; });
+        if (exists) return showRedeemStatus("❌ Ye code already exist karta hai!", true);
+
+        await addDoc(collection(db, "redeemCodes"), {
+          code,
+          coins,
+          limit,
+          usedCount: 0,
+          usedBy: [],
+          createdAt: serverTimestamp()
+        });
+        showRedeemStatus(`✅ Code "${code}" create ho gaya! (${coins} Coins)`);
+        document.getElementById("rCode").value = "";
+        document.getElementById("rCoins").value = "";
+        document.getElementById("rLimit").value = "";
+        loadCodes();
       } catch (err) {
-        list.innerHTML = `<p class="empty">❌ ${err.message}</p>`;
+        showRedeemStatus("❌ Error: " + err.message, true);
       }
+    });
+
+    async function loadCodes() {
+      const list = document.getElementById("codeList");
+      list.innerHTML = "⏳ Loading...";
+      try {
+        const q = query(collection(db, "redeemCodes"), orderBy("createdAt", "desc"));
+        const snap = await getDocs(q);
+        list.innerHTML = "";
+        snap.forEach(d => {
+          const c = d.data();
+          const div = document.createElement("div");
+          div.className = "item";
+          div.innerHTML = `
+            <p><span class="code-pill">${c.code}</span></p>
+            <p>🪙 <b>${c.coins} Coins</b> (₹${(c.coins / 120).toFixed(2)})</p>
+            <p>👥 Used: ${c.usedCount || 0}${c.limit > 0 ? " / " + c.limit : " (Unlimited)"}</p>
+            <button class="danger small">Delete</button>
+          `;
+          div.querySelector("button").onclick = async () => {
+            if (confirm("Delete code?")) { await deleteDoc(doc(db, "redeemCodes", d.id)); loadCodes(); }
+          };
+          list.appendChild(div);
+        });
+      } catch (err) { list.innerHTML = `<p class="empty">❌ ${err.message}</p>`; }
     }
 
     // ==========================================
@@ -326,22 +362,16 @@
             <p><b>${u.name || "User"}</b></p>
             <p>📧 ${u.email || ""}</p>
             <p>🪙 Coins: <b>${u.coins || 0}</b> (₹${((u.coins || 0) / 120).toFixed(2)})</p>
-            <button class="danger small" style="margin-top:6px;">Delete</button>
+            <button class="danger small">Delete</button>
           `;
           div.querySelector("button").onclick = async () => {
-            if (confirm("User delete?")) {
-              await deleteDoc(doc(db, "users", d.id));
-              loadUsers();
-            }
+            if (confirm("User delete?")) { await deleteDoc(doc(db, "users", d.id)); loadUsers(); }
           };
           list.appendChild(div);
         });
-      } catch (err) {
-        list.innerHTML = `<p class="empty">❌ ${err.message}</p>`;
-      }
+      } catch (err) { list.innerHTML = `<p class="empty">❌ ${err.message}</p>`; }
     }
 
-    // Delete all users
     document.getElementById("deleteAllUsersBtn").addEventListener("click", async () => {
       if (!confirm("⚠️ Sabhi users delete ho jayenge! Sure?")) return;
       const txt = prompt("Confirm ke liye 'DELETE ALL' likhein:");
