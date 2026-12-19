@@ -8,6 +8,7 @@
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
     body { background: #f4f6fa; padding-bottom: 80px; color: #1a1a1a; }
 
+    /* Top Bar */
     .top-bar {
       display: flex; justify-content: space-between; align-items: center;
       padding: 15px; background: white; border-radius: 0 0 20px 20px;
@@ -24,6 +25,7 @@
       box-shadow: 0 3px 8px rgba(255,143,0,0.3);
     }
 
+    /* Offers */
     .offers { display: flex; gap: 12px; padding: 15px; }
     .offer-card {
       flex: 1; border-radius: 16px; padding: 15px 12px; color: white;
@@ -41,6 +43,7 @@
     }
     .offer-card .emoji { position: absolute; right: 8px; bottom: 5px; font-size: 40px; opacity: 0.25; }
 
+    /* Balance */
     .balance-card {
       margin: 0 15px 15px; background: linear-gradient(135deg, #1e88e5, #0d47a1);
       color: white; border-radius: 18px; padding: 20px; text-align: center;
@@ -50,6 +53,77 @@
     .balance-card h1 { font-size: 36px; margin: 5px 0; }
     .balance-card .rupee { font-size: 14px; opacity: 0.9; }
 
+    /* ==========================================
+       🎡 SPIN WHEEL SECTION
+       ========================================== */
+    .spin-section {
+      margin: 0 15px 15px;
+      background: white;
+      border-radius: 18px;
+      padding: 20px 15px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .spin-section h3 {
+      font-size: 17px; font-weight: bold; margin-bottom: 5px; color: #333;
+    }
+    .spin-section p.sub {
+      font-size: 12px; color: #888; margin-bottom: 15px;
+    }
+    .spin-info {
+      font-size: 13px; color: #1e88e5; font-weight: bold; margin-bottom: 12px;
+    }
+    .wheel-container {
+      position: relative;
+      width: 260px;
+      height: 260px;
+      margin: 0 auto 15px;
+    }
+    /* Wheel canvas */
+    #wheelCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2), 0 0 0 6px #fff, 0 0 0 10px #1e88e5;
+      transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+    }
+    /* Pointer */
+    .pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 32px;
+      z-index: 10;
+      filter: drop-shadow(0 3px 4px rgba(0,0,0,0.3));
+    }
+    .spin-btn {
+      background: linear-gradient(135deg, #ffb300, #ff6f00);
+      color: white;
+      border: none;
+      padding: 14px 30px;
+      border-radius: 30px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(255,111,0,0.4);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.2s;
+    }
+    .spin-btn:active { transform: scale(0.95); }
+    .spin-btn:disabled { background: #ccc; box-shadow: none; cursor: not-allowed; }
+    .spin-result {
+      margin-top: 12px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #28a745;
+      min-height: 20px;
+    }
+
+    /* Daily Gift + Telegram */
     .action-row { display: flex; gap: 12px; padding: 0 15px 15px; }
     .gift-btn {
       flex: 1; background: linear-gradient(135deg, #28a745, #1e7e34);
@@ -104,6 +178,7 @@
 
   <div id="homeContent" style="display:none;">
 
+    <!-- Top Bar -->
     <div class="top-bar">
       <div class="user-greet">
         <img id="userPhoto" src="" />
@@ -115,6 +190,7 @@
       <div class="coin-pill">🪙 <span id="coinsTop">0</span></div>
     </div>
 
+    <!-- Offer Banners -->
     <div class="offers">
       <div class="offer-card super" onclick="location.href='tasks.html'">
         <div><h4>Super Offer</h4><p>Extra coins kamao</p></div>
@@ -128,12 +204,31 @@
       </div>
     </div>
 
+    <!-- Balance Card -->
     <div class="balance-card">
       <p>Total Coins</p>
       <h1>🪙 <span id="coins">0</span></h1>
       <div class="rupee">≈ ₹<span id="rupee">0.00</span> (1200 Coins = ₹10)</div>
     </div>
 
+    <!-- 🎡 SPIN WHEEL -->
+    <div class="spin-section">
+      <h3>🎡 Spin & Win</h3>
+      <p class="sub">Har spin par coins jeetein!</p>
+      <div class="spin-info">Bache hue spins: <b id="spinsLeft">3</b></div>
+
+      <div class="wheel-container">
+        <div class="pointer">▼</div>
+        <canvas id="wheelCanvas" width="500" height="500"></canvas>
+      </div>
+
+      <button class="spin-btn" id="spinBtn">
+        🎯 Spin Now
+      </button>
+      <div class="spin-result" id="spinResult"></div>
+    </div>
+
+    <!-- Daily Gift + Telegram -->
     <div class="action-row">
       <button class="gift-btn" id="dailyGiftBtn">
         <span class="icon">🎁</span>
@@ -147,6 +242,7 @@
       </a>
     </div>
 
+    <!-- Quick Actions -->
     <div class="section">
       <h3>Quick Actions</h3>
       <div class="quick-actions">
@@ -159,6 +255,7 @@
 
   </div>
 
+  <!-- Bottom Nav -->
   <div class="bottom-nav" id="bottomNav" style="display:none;">
     <a href="home.html" class="nav-item active"><span class="icon">🏠</span>Home</a>
     <a href="tasks.html" class="nav-item"><span class="icon">📋</span>Tasks</a>
@@ -185,11 +282,22 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
     const COINS_PER_RUPEE = 120;
-    const DAILY_GIFT = 600; // 600 Coins = ₹5
+    const DAILY_GIFT = 600;
+
+    // 🎡 Spin wheel amounts
+    const SPIN_AMOUNTS = [100, 250, 300, 400, 600, 150];
+    const SPIN_COLORS = ["#FF6B6B", "#4ECDC4", "#FFD93D", "#A78BFA", "#F97316", "#10B981"];
+    const MAX_SPINS = 3;
 
     let currentUser = null;
+    let currentAngle = 0;
+    let isSpinning = false;
 
+    // ==========================================
+    // AUTH CHECK
+    // ==========================================
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         document.getElementById("lockMsg").style.display = "block";
@@ -213,31 +321,28 @@
 
       await loadData();
       checkDailyGift();
+      drawWheel();
+      await loadSpins();
     });
 
+    // ==========================================
+    // LOAD DATA
+    // ==========================================
     async function loadData() {
-      try {
-        const userRef = doc(db, "users", currentUser.uid);
-        const snap = await getDoc(userRef);
+      const userRef = doc(db, "users", currentUser.uid);
+      const snap = await getDoc(userRef);
 
-        if (!snap.exists()) {
-          // Naya user → document banao
-          await setDoc(userRef, {
-            uid: currentUser.uid,
-            name: currentUser.name,
-            email: currentUser.email,
-            phone: "",
-            photo: currentUser.photo,
-            coins: 0, todayEarn: 0, totalEarn: 0, weekEarn: 0,
-            createdAt: serverTimestamp()
-          });
-          updateUI(0);
-        } else {
-          updateUI(snap.data().coins || 0);
-        }
-      } catch (err) {
-        console.error("loadData error:", err);
-        alert("Data load error: " + err.message);
+      if (!snap.exists()) {
+        await setDoc(userRef, {
+          uid: currentUser.uid, name: currentUser.name, email: currentUser.email,
+          phone: "", photo: currentUser.photo,
+          coins: 0, todayEarn: 0, totalEarn: 0, weekEarn: 0,
+          spinsLeft: MAX_SPINS,
+          createdAt: serverTimestamp()
+        });
+        updateUI(0);
+      } else {
+        updateUI(snap.data().coins || 0);
       }
     }
 
@@ -247,6 +352,166 @@
       document.getElementById("rupee").textContent = (coins / COINS_PER_RUPEE).toFixed(2);
     }
 
+    // ==========================================
+    // 🎡 WHEEL DRAW
+    // ==========================================
+    function drawWheel() {
+      const canvas = document.getElementById("wheelCanvas");
+      const ctx = canvas.getContext("2d");
+      const size = canvas.width;
+      const center = size / 2;
+      const radius = center - 10;
+      const slices = SPIN_AMOUNTS.length;
+      const anglePerSlice = (2 * Math.PI) / slices;
+
+      ctx.clearRect(0, 0, size, size);
+
+      // Har slice draw karo
+      for (let i = 0; i < slices; i++) {
+        const startAngle = i * anglePerSlice;
+        const endAngle = startAngle + anglePerSlice;
+
+        // Slice
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = SPIN_COLORS[i];
+        ctx.fill();
+
+        // Border
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Text (coins)
+        ctx.save();
+        ctx.translate(center, center);
+        ctx.rotate(startAngle + anglePerSlice / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 26px Arial";
+        ctx.fillText(SPIN_AMOUNTS[i] + " 🪙", radius - 20, 8);
+        ctx.restore();
+      }
+
+      // Center circle
+      ctx.beginPath();
+      ctx.arc(center, center, 35, 0, 2 * Math.PI);
+      ctx.fillStyle = "#1e88e5";
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 18px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("SPIN", center, center + 6);
+    }
+
+    // ==========================================
+    // LOAD SPINS
+    // ==========================================
+    async function loadSpins() {
+      const snap = await getDoc(doc(db, "users", currentUser.uid));
+      let spinsLeft = MAX_SPINS;
+
+      if (snap.exists()) {
+        const data = snap.data();
+        // Agar spinsLeft field hai, use karo; warna default 3
+        if (typeof data.spinsLeft === "number") {
+          spinsLeft = data.spinsLeft;
+        } else {
+          // Naya field add karo
+          await setDoc(doc(db, "users", currentUser.uid), { spinsLeft: MAX_SPINS }, { merge: true });
+        }
+      }
+
+      document.getElementById("spinsLeft").textContent = spinsLeft;
+      document.getElementById("spinBtn").disabled = spinsLeft <= 0;
+
+      if (spinsLeft <= 0) {
+        document.getElementById("spinResult").textContent = "Aapke saare spins khatam ho gaye!";
+      }
+    }
+
+    // ==========================================
+    // SPIN CLICK
+    // ==========================================
+    document.getElementById("spinBtn").addEventListener("click", async () => {
+      if (isSpinning) return;
+
+      const snap = await getDoc(doc(db, "users", currentUser.uid));
+      const spinsLeft = snap.exists() ? (snap.data().spinsLeft ?? MAX_SPINS) : MAX_SPINS;
+
+      if (spinsLeft <= 0) {
+        alert("Aapke spins khatam ho gaye!");
+        return;
+      }
+
+      isSpinning = true;
+      const btn = document.getElementById("spinBtn");
+      const result = document.getElementById("spinResult");
+      btn.disabled = true;
+      result.textContent = "⏳ Spinning...";
+
+      // Random slice choose karo
+      const chosenIndex = Math.floor(Math.random() * SPIN_AMOUNTS.length);
+      const slices = SPIN_AMOUNTS.length;
+      const anglePerSlice = 360 / slices;
+
+      // Target angle calculate karo (pointer upar hai, isliye 0 degree top)
+      // Pointer top = 0° (12 o'clock)
+      // Slice i center = i * anglePerSlice + anglePerSlice/2
+      const targetSliceAngle = chosenIndex * anglePerSlice + anglePerSlice / 2;
+      // Wheel ko 5 full rotations + target angle
+      const finalAngle = 360 * 5 + (360 - targetSliceAngle);
+      currentAngle += finalAngle;
+
+      // Canvas rotate
+      const canvas = document.getElementById("wheelCanvas");
+      canvas.style.transform = `rotate(${currentAngle}deg)`;
+
+      // 4s wait
+      setTimeout(async () => {
+        const wonAmount = SPIN_AMOUNTS[chosenIndex];
+        result.textContent = `🎉 Aapne jeete ${wonAmount} Coins!`;
+
+        try {
+          // Coins add karo
+          await setDoc(doc(db, "users", currentUser.uid), {
+            coins: increment(wonAmount),
+            todayEarn: increment(wonAmount),
+            totalEarn: increment(wonAmount),
+            weekEarn: increment(wonAmount),
+            spinsLeft: increment(-1)
+          }, { merge: true });
+
+          // Transaction record
+          await addDoc(collection(db, "transactions"), {
+            uid: currentUser.uid,
+            amount: wonAmount,
+            type: "spin",
+            status: "completed",
+            createdAt: serverTimestamp()
+          });
+
+          // Update UI
+          await loadData();
+          await loadSpins();
+          alert(`🎉 Aapne jeete ${wonAmount} Coins (₹${(wonAmount / 120).toFixed(2)})!`);
+        } catch (err) {
+          alert("Error: " + err.message);
+        }
+
+        isSpinning = false;
+      }, 4200);
+    });
+
+    // ==========================================
+    // DAILY GIFT
+    // ==========================================
     function checkDailyGift() {
       const btn = document.getElementById("dailyGiftBtn");
       const status = document.getElementById("giftStatus");
@@ -271,7 +536,6 @@
       status.textContent = "⏳ Collecting...";
 
       try {
-        // ✅ First ensure document exists
         const userRef = doc(db, "users", currentUser.uid);
         const snap = await getDoc(userRef);
         if (!snap.exists()) {
@@ -279,11 +543,11 @@
             uid: currentUser.uid, name: currentUser.name, email: currentUser.email,
             phone: "", photo: currentUser.photo,
             coins: 0, todayEarn: 0, totalEarn: 0, weekEarn: 0,
+            spinsLeft: MAX_SPINS,
             createdAt: serverTimestamp()
           });
         }
 
-        // ✅ Now add coins
         await setDoc(userRef, {
           coins: increment(DAILY_GIFT),
           todayEarn: increment(DAILY_GIFT),
@@ -291,7 +555,6 @@
           weekEarn: increment(DAILY_GIFT)
         }, { merge: true });
 
-        // ✅ Transaction record
         await addDoc(collection(db, "transactions"), {
           uid: currentUser.uid,
           amount: DAILY_GIFT,
@@ -305,8 +568,7 @@
         alert(`🎁 ${DAILY_GIFT} Coins (₹5) add ho gaye!`);
         await loadData();
       } catch (err) {
-        console.error("Gift error:", err);
-        alert("Gift error: " + err.message);
+        alert("Error: " + err.message);
         btn.disabled = false;
         status.textContent = "Collect ₹5 Coins";
       }
