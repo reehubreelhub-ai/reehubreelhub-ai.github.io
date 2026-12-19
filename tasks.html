@@ -5,22 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PaisaPay - Tasks</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
     body { background: #f5f5f5; padding: 15px 15px 80px; }
     h2 { color: #1e88e5; margin-bottom: 15px; }
-    .task-card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
+    .task-card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    .task-top { display: flex; justify-content: space-between; align-items: center; }
     .task-info h4 { font-size: 15px; color: #333; }
     .task-info p { font-size: 12px; color: #888; margin-top: 3px; }
     .task-info .reward { font-size: 14px; color: #1e88e5; font-weight: bold; margin-top: 4px; }
-    .task-btn { background: #1e88e5; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .task-btn { background: #1e88e5; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: bold; }
     .task-btn:disabled { background: #ccc; cursor: not-allowed; }
     .empty { text-align: center; color: #888; padding: 40px 20px; }
+    .status-pill { font-size: 11px; padding: 3px 10px; border-radius: 10px; font-weight: bold; display: inline-block; }
+    .status-pill.pending { background: #fff3cd; color: #856404; }
+    .status-pill.approved { background: #d4edda; color: #155724; }
+    .status-pill.rejected { background: #f8d7da; color: #721c24; }
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; justify-content: space-around; padding: 10px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); max-width: 500px; margin: 0 auto; }
-    .nav-item { text-align: center; font-size: 11px; color: #888; text-decoration: none; }
+    .nav-item { text-align: center; font-size: 11px; color: #888; text-decoration: none; flex: 1; }
     .nav-item.active { color: #1e88e5; font-weight: bold; }
     .nav-item .icon { font-size: 20px; display: block; }
     .lock-msg { text-align: center; padding: 50px 20px; color: #dc3545; }
     .lock-msg a { color: #1e88e5; font-weight: bold; }
+
+    /* Modal */
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: white; border-radius: 16px; padding: 20px; width: 100%; max-width: 380px; }
+    .modal-content h3 { margin-bottom: 10px; color: #1e88e5; }
+    .modal-content input[type="file"] { width: 100%; padding: 10px; margin: 8px 0; border: 1px dashed #1e88e5; border-radius: 8px; }
+    .modal-content button { width: 100%; padding: 12px; margin-top: 8px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
+    .btn-upload { background: #1e88e5; color: white; }
+    .btn-cancel { background: #eee; color: #333; }
+    #uploadStatus { font-size: 12px; margin-top: 8px; text-align: center; }
   </style>
 </head>
 <body>
@@ -31,11 +46,24 @@
 
   <div id="taskContent" style="display:none;">
     <h2>📋 Tasks</h2>
+    <p style="font-size:12px;color:#888;margin-bottom:12px;">Screenshot upload karo, admin approve karega, coins milenge (12-24 hrs)</p>
     <div id="taskList"><p style="text-align:center;color:#888;">⏳ Loading...</p></div>
   </div>
 
+  <!-- Upload Modal -->
+  <div class="modal" id="uploadModal">
+    <div class="modal-content">
+      <h3 id="modalTaskTitle">Complete Task</h3>
+      <p style="font-size:12px;color:#666;margin-bottom:8px;">Screenshot upload karein (proof)</p>
+      <input type="file" id="proofFile" accept="image/*" />
+      <button class="btn-upload" id="uploadBtn">📤 Upload & Submit</button>
+      <button class="btn-cancel" id="cancelUpload">Cancel</button>
+      <p id="uploadStatus"></p>
+    </div>
+  </div>
+
   <div class="bottom-nav" id="bottomNav" style="display:none;">
-    <a href="index.html" class="nav-item"><span class="icon">🏠</span>Home</a>
+    <a href="home.html" class="nav-item"><span class="icon">🏠</span>Home</a>
     <a href="tasks.html" class="nav-item active"><span class="icon">📋</span>Tasks</a>
     <a href="leaderboard.html" class="nav-item"><span class="icon">🏆</span>Community</a>
     <a href="wallet.html" class="nav-item"><span class="icon">💰</span>Wallet</a>
@@ -45,7 +73,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, addDoc, serverTimestamp, increment, query, where }
+    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, addDoc, serverTimestamp, query, where }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -57,114 +85,108 @@
       appId: "1:397521504045:web:bf6d3652a7375fd632b5a4"
     };
 
+    const CLOUD_NAME = "s3eresx6";
+    const UPLOAD_PRESET = "reelhub_upload";
+
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // Auth check
+    let currentUser = null;
+    let selectedTask = null;
+    let selectedTaskDocId = null;
+
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         document.getElementById("lockMsg").style.display = "block";
         return;
       }
+      currentUser = {
+        uid: user.uid,
+        name: user.displayName || user.email?.split("@")[0] || "User",
+        email: user.email || "",
+        photo: user.photoURL || ""
+      };
+      localStorage.setItem("paisapay_user", JSON.stringify(currentUser));
 
-      // ✅ Ensure user doc exists (create if missing)
-      const userRef = doc(db, "users", user.uid);
-      const userSnap = await getDoc(userRef);
-      if (!userSnap.exists()) {
+      // Ensure user doc
+      const userRef = doc(db, "users", currentUser.uid);
+      const snap = await getDoc(userRef);
+      if (!snap.exists()) {
         await setDoc(userRef, {
-          uid: user.uid,
-          name: user.displayName || user.email?.split("@")[0] || "User",
-          email: user.email || "",
-          photo: user.photoURL || "",
-          coins: 0,
-          todayEarn: 0,
-          totalEarn: 0,
-          weekEarn: 0,
-          referralCode: "PP" + user.uid.slice(0, 6).toUpperCase(),
-          createdAt: serverTimestamp()
+          uid: currentUser.uid, name: currentUser.name, email: currentUser.email,
+          phone: "", photo: currentUser.photo,
+          coins: 0, todayEarn: 0, totalEarn: 0, weekEarn: 0,
+          spinsLeft: 3, createdAt: serverTimestamp()
         });
       }
 
       document.getElementById("taskContent").style.display = "block";
       document.getElementById("bottomNav").style.display = "flex";
-      loadTasks(user);
+      loadTasks();
     });
 
-    async function loadTasks(user) {
+    async function loadTasks() {
       const list = document.getElementById("taskList");
 
       try {
         const snap = await getDocs(collection(db, "tasks"));
-
         if (snap.empty) {
           list.innerHTML = "<div class='empty'>📭 Abhi koi task nahi hai.</div>";
           return;
         }
-
         list.innerHTML = "";
 
         for (const d of snap.docs) {
           const task = d.data();
           const taskId = d.id;
 
-          // Check if user completed task
-          let done = false;
-          try {
-            const doneQ = query(
-              collection(db, "transactions"),
-              where("uid", "==", user.uid),
-              where("taskId", "==", taskId),
-              where("type", "==", "task")
-            );
-            const doneSnap = await getDocs(doneQ);
-            done = !doneSnap.empty;
-          } catch (e) {}
+          // Check user's existing submission (taskProofs collection)
+          const proofQ = query(
+            collection(db, "taskProofs"),
+            where("uid", "==", currentUser.uid),
+            where("taskId", "==", taskId)
+          );
+          const proofSnap = await getDocs(proofQ);
+
+          let status = "not_done";
+          let statusLabel = "Start";
+          let disabled = false;
+
+          if (!proofSnap.empty) {
+            const p = proofSnap.docs[0].data();
+            status = p.status;
+            if (p.status === "pending") {
+              statusLabel = "⏳ Pending";
+              disabled = true;
+            } else if (p.status === "approved") {
+              statusLabel = "✅ Approved";
+              disabled = true;
+            } else if (p.status === "rejected") {
+              statusLabel = "❌ Rejected (Retry)";
+              disabled = false;
+            }
+          }
 
           const div = document.createElement("div");
           div.className = "task-card";
           div.innerHTML = `
-            <div class="task-info">
-              <h4>${task.title}</h4>
-              <p>${task.desc}</p>
-              <div class="reward">🪙 ${task.reward} Coins</div>
+            <div class="task-top">
+              <div class="task-info">
+                <h4>${task.title}</h4>
+                <p>${task.desc}</p>
+                <div class="reward">🪙 ${task.reward} Coins</div>
+              </div>
+              <button class="task-btn" ${disabled ? "disabled" : ""}>${statusLabel}</button>
             </div>
-            <button class="task-btn" ${done ? "disabled" : ""}>${done ? "✅ Done" : "Start"}</button>
           `;
 
           const btn = div.querySelector("button");
-          btn.addEventListener("click", async () => {
-            if (done) return;
-            btn.disabled = true;
-            btn.textContent = "⏳...";
-
-            try {
-              // ✅ Coins add using setDoc + merge
-              await setDoc(doc(db, "users", user.uid), {
-                coins: increment(task.reward),
-                todayEarn: increment(task.reward),
-                totalEarn: increment(task.reward),
-                weekEarn: increment(task.reward)
-              }, { merge: true });
-
-              // ✅ Add transaction
-              await addDoc(collection(db, "transactions"), {
-                uid: user.uid,
-                taskId: taskId,
-                taskTitle: task.title,
-                amount: task.reward,
-                type: "task",
-                status: "completed",
-                createdAt: serverTimestamp()
-              });
-
-              btn.textContent = "✅ Done";
-              alert(`🪙 ${task.reward} Coins add ho gaye!`);
-            } catch (err) {
-              alert("Error: " + err.message);
-              btn.disabled = false;
-              btn.textContent = "Start";
-            }
+          btn.addEventListener("click", () => {
+            if (disabled) return;
+            selectedTask = task;
+            selectedTaskDocId = taskId;
+            openUploadModal(task.title);
           });
 
           list.appendChild(div);
@@ -173,6 +195,84 @@
         list.innerHTML = `<div class='empty'>❌ Error: ${err.message}</div>`;
       }
     }
+
+    // ==========================================
+    // UPLOAD MODAL
+    // ==========================================
+    const modal = document.getElementById("uploadModal");
+    const modalTitle = document.getElementById("modalTaskTitle");
+    const proofFile = document.getElementById("proofFile");
+    const uploadStatus = document.getElementById("uploadStatus");
+
+    function openUploadModal(title) {
+      modalTitle.textContent = "Complete: " + title;
+      proofFile.value = "";
+      uploadStatus.textContent = "";
+      modal.style.display = "flex";
+    }
+
+    document.getElementById("cancelUpload").addEventListener("click", () => {
+      modal.style.display = "none";
+    });
+
+    document.getElementById("uploadBtn").addEventListener("click", async () => {
+      if (!selectedTask) return;
+      const file = proofFile.files[0];
+      if (!file) {
+        uploadStatus.textContent = "❌ Pehle screenshot select karein";
+        uploadStatus.style.color = "#dc3545";
+        return;
+      }
+
+      const uploadBtn = document.getElementById("uploadBtn");
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = "⏳ Uploading...";
+      uploadStatus.textContent = "Cloudinary par upload ho raha hai...";
+      uploadStatus.style.color = "#1e88e5";
+
+      try {
+        // 1️⃣ Cloudinary upload
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("upload_preset", UPLOAD_PRESET);
+
+        const res = await fetch(
+          `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+          { method: "POST", body: formData }
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || "Upload failed");
+
+        const proofUrl = data.secure_url;
+
+        // 2️⃣ Firestore taskProofs mein save
+        await addDoc(collection(db, "taskProofs"), {
+          uid: currentUser.uid,
+          name: currentUser.name,
+          email: currentUser.email,
+          taskId: selectedTaskDocId,
+          taskTitle: selectedTask.title,
+          reward: selectedTask.reward,
+          proofUrl: proofUrl,
+          status: "pending",
+          createdAt: serverTimestamp()
+        });
+
+        uploadStatus.textContent = "✅ Submit ho gaya! Admin approve karega (12-24 hrs)";
+        uploadStatus.style.color = "#28a745";
+
+        setTimeout(() => {
+          modal.style.display = "none";
+          loadTasks();
+        }, 1500);
+
+      } catch (err) {
+        uploadStatus.textContent = "❌ Error: " + err.message;
+        uploadStatus.style.color = "#dc3545";
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = "📤 Upload & Submit";
+      }
+    });
   </script>
 </body>
 </html>
