@@ -16,10 +16,6 @@
     .task-btn { background: #1e88e5; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: bold; }
     .task-btn:disabled { background: #ccc; cursor: not-allowed; }
     .empty { text-align: center; color: #888; padding: 40px 20px; }
-    .status-pill { font-size: 11px; padding: 3px 10px; border-radius: 10px; font-weight: bold; display: inline-block; }
-    .status-pill.pending { background: #fff3cd; color: #856404; }
-    .status-pill.approved { background: #d4edda; color: #155724; }
-    .status-pill.rejected { background: #f8d7da; color: #721c24; }
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; justify-content: space-around; padding: 10px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); max-width: 500px; margin: 0 auto; }
     .nav-item { text-align: center; font-size: 11px; color: #888; text-decoration: none; flex: 1; }
     .nav-item.active { color: #1e88e5; font-weight: bold; }
@@ -27,7 +23,6 @@
     .lock-msg { text-align: center; padding: 50px 20px; color: #dc3545; }
     .lock-msg a { color: #1e88e5; font-weight: bold; }
 
-    /* Modal */
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; justify-content: center; align-items: center; padding: 20px; }
     .modal-content { background: white; border-radius: 16px; padding: 20px; width: 100%; max-width: 380px; }
     .modal-content h3 { margin-bottom: 10px; color: #1e88e5; }
@@ -46,11 +41,10 @@
 
   <div id="taskContent" style="display:none;">
     <h2>📋 Tasks</h2>
-    <p style="font-size:12px;color:#888;margin-bottom:12px;">Screenshot upload karo, admin approve karega, coins milenge (12-24 hrs)</p>
+    <p style="font-size:12px;color:#888;margin-bottom:12px;">Task complete karo aur coins pao!</p>
     <div id="taskList"><p style="text-align:center;color:#888;">⏳ Loading...</p></div>
   </div>
 
-  <!-- Upload Modal -->
   <div class="modal" id="uploadModal">
     <div class="modal-content">
       <h3 id="modalTaskTitle">Complete Task</h3>
@@ -73,7 +67,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, addDoc, serverTimestamp, query, where }
+    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, addDoc, increment, serverTimestamp, query, where }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -109,7 +103,6 @@
       };
       localStorage.setItem("paisapay_user", JSON.stringify(currentUser));
 
-      // Ensure user doc
       const userRef = doc(db, "users", currentUser.uid);
       const snap = await getDoc(userRef);
       if (!snap.exists()) {
@@ -141,31 +134,38 @@
           const task = d.data();
           const taskId = d.id;
 
-          // Check user's existing submission (taskProofs collection)
-          const proofQ = query(
-            collection(db, "taskProofs"),
-            where("uid", "==", currentUser.uid),
-            where("taskId", "==", taskId)
-          );
-          const proofSnap = await getDocs(proofQ);
+          // Check if user completed task
+          let done = false;
+          try {
+            const doneQ = query(
+              collection(db, "transactions"),
+              where("uid", "==", currentUser.uid),
+              where("taskId", "==", taskId),
+              where("type", "==", "task")
+            );
+            const doneSnap = await getDocs(doneQ);
+            done = !doneSnap.empty;
+          } catch (e) {}
 
-          let status = "not_done";
-          let statusLabel = "Start";
-          let disabled = false;
+          let statusLabel = done ? "✅ Done" : "Start";
+          let disabled = done;
 
-          if (!proofSnap.empty) {
-            const p = proofSnap.docs[0].data();
-            status = p.status;
-            if (p.status === "pending") {
-              statusLabel = "⏳ Pending";
-              disabled = true;
-            } else if (p.status === "approved") {
-              statusLabel = "✅ Approved";
-              disabled = true;
-            } else if (p.status === "rejected") {
-              statusLabel = "❌ Rejected (Retry)";
-              disabled = false;
-            }
+          // If photoProof required, check pending proofs
+          if (task.photoProof !== false) {
+            try {
+              const proofQ = query(
+                collection(db, "taskProofs"),
+                where("uid", "==", currentUser.uid),
+                where("taskId", "==", taskId)
+              );
+              const proofSnap = await getDocs(proofQ);
+              if (!proofSnap.empty) {
+                const p = proofSnap.docs[0].data();
+                if (p.status === "pending") { statusLabel = "⏳ Pending"; disabled = true; }
+                else if (p.status === "approved") { statusLabel = "✅ Approved"; disabled = true; }
+                else if (p.status === "rejected") { statusLabel = "❌ Retry"; disabled = false; }
+              }
+            } catch (e) {}
           }
 
           const div = document.createElement("div");
@@ -176,14 +176,55 @@
                 <h4>${task.title}</h4>
                 <p>${task.desc}</p>
                 <div class="reward">🪙 ${task.reward} Coins</div>
+                ${task.type === "youtube" ? `<p style="color:#1e88e5;font-size:11px;">🎬 YouTube Task</p>` : ""}
+                ${task.photoProof ? `<p style="color:#28a745;font-size:11px;">📸 Photo Proof Required</p>` : `<p style="color:#888;font-size:11px;">⚡ Instant Reward</p>`}
               </div>
               <button class="task-btn" ${disabled ? "disabled" : ""}>${statusLabel}</button>
             </div>
           `;
 
           const btn = div.querySelector("button");
-          btn.addEventListener("click", () => {
+          btn.addEventListener("click", async () => {
             if (disabled) return;
+
+            // Open YouTube link if applicable
+            if (task.type === "youtube" && task.ytLink) {
+              window.open(task.ytLink, "_blank");
+            }
+
+            // ✅ If photoProof is false → add coins directly
+            if (task.photoProof === false) {
+              btn.disabled = true;
+              btn.textContent = "⏳...";
+              try {
+                await setDoc(doc(db, "users", currentUser.uid), {
+                  coins: increment(task.reward),
+                  todayEarn: increment(task.reward),
+                  totalEarn: increment(task.reward),
+                  weekEarn: increment(task.reward)
+                }, { merge: true });
+
+                await addDoc(collection(db, "transactions"), {
+                  uid: currentUser.uid,
+                  taskId: taskId,
+                  taskTitle: task.title,
+                  amount: task.reward,
+                  type: "task",
+                  status: "completed",
+                  createdAt: serverTimestamp()
+                });
+
+                btn.textContent = "✅ Done";
+                alert(`🪙 ${task.reward} Coins add ho gaye!`);
+              } catch (err) {
+                alert("Error: " + err.message);
+                btn.disabled = false;
+                btn.textContent = "Start";
+              }
+              return;
+            }
+
+            // ✅ Else open photo upload modal
             selectedTask = task;
             selectedTaskDocId = taskId;
             openUploadModal(task.title);
@@ -196,9 +237,7 @@
       }
     }
 
-    // ==========================================
-    // UPLOAD MODAL
-    // ==========================================
+    // Upload Modal
     const modal = document.getElementById("uploadModal");
     const modalTitle = document.getElementById("modalTaskTitle");
     const proofFile = document.getElementById("proofFile");
@@ -231,7 +270,6 @@
       uploadStatus.style.color = "#1e88e5";
 
       try {
-        // 1️⃣ Cloudinary upload
         const formData = new FormData();
         formData.append("file", file);
         formData.append("upload_preset", UPLOAD_PRESET);
@@ -243,9 +281,6 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || "Upload failed");
 
-        const proofUrl = data.secure_url;
-
-        // 2️⃣ Firestore taskProofs mein save
         await addDoc(collection(db, "taskProofs"), {
           uid: currentUser.uid,
           name: currentUser.name,
@@ -253,12 +288,12 @@
           taskId: selectedTaskDocId,
           taskTitle: selectedTask.title,
           reward: selectedTask.reward,
-          proofUrl: proofUrl,
+          proofUrl: data.secure_url,
           status: "pending",
           createdAt: serverTimestamp()
         });
 
-        uploadStatus.textContent = "✅ Submit ho gaya! Admin approve karega (12-24 hrs)";
+        uploadStatus.textContent = "✅ Submit ho gaya! Admin approve karega.";
         uploadStatus.style.color = "#28a745";
 
         setTimeout(() => {
