@@ -22,41 +22,28 @@
     #msg { text-align: center; font-size: 13px; margin-top: 10px; }
     .green { color: #28a745; }
     .red { color: #dc3545; }
-    .user-box { text-align: center; margin-top: 15px; }
-    .user-box img { width: 60px; border-radius: 50%; }
     .link { color: #1e88e5; font-weight: bold; text-decoration: none; display: block; margin-top: 10px; }
   </style>
 </head>
 <body>
   <div class="card">
     <h1>💰 PaisaPay</h1>
-    <p class="sub">Login karo, kamao, withdraw karo!</p>
+    <p class="sub">Login karein</p>
 
-    <!-- Tabs -->
     <div class="tabs">
       <button class="tab active" onclick="showAuth('email')">📧 Email OTP</button>
-      <button class="tab" onclick="showAuth('phone')">📱 Phone OTP</button>
       <button class="tab" onclick="showAuth('google')">🔵 Google</button>
     </div>
 
     <!-- 📧 Email OTP -->
     <div id="emailSection" class="section active">
       <input type="email" id="emailInput" placeholder="Apna email daalein" />
-      <button class="main" id="sendEmailOtpBtn">Send OTP</button>
-      <div id="emailOtpBox" style="display:none;">
-        <input type="text" id="emailOtp" placeholder="6-digit OTP daalein" maxlength="6" />
-        <button class="main" id="verifyEmailOtpBtn">Verify OTP</button>
-      </div>
-    </div>
+      <button class="main" id="sendOtpBtn">Send OTP</button>
 
-    <!-- 📱 Phone OTP -->
-    <div id="phoneSection" class="section">
-      <input type="tel" id="phoneInput" placeholder="+91XXXXXXXXXX" />
-      <div id="recaptcha-container"></div>
-      <button class="main" id="sendPhoneOtpBtn">Send OTP</button>
-      <div id="phoneOtpBox" style="display:none;">
-        <input type="text" id="phoneOtp" placeholder="6-digit OTP daalein" maxlength="6" />
-        <button class="main" id="verifyPhoneOtpBtn">Verify OTP</button>
+      <div id="otpBox" style="display:none;">
+        <input type="text" id="otpInput" placeholder="6-digit OTP daalein" maxlength="6" />
+        <button class="main" id="verifyOtpBtn">Verify & Login</button>
+        <button class="main alt" id="resendOtpBtn">Resend OTP</button>
       </div>
     </div>
 
@@ -66,18 +53,21 @@
     </div>
 
     <p id="msg"></p>
-    <div id="userBox" class="user-box"></div>
   </div>
 
+  <!-- ✅ EmailJS CDN (sahi tarika) -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+  <!-- Firebase + Logic -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import {
       getAuth, GoogleAuthProvider, signInWithPopup,
-      signInWithEmailLink, sendSignInLinkToEmail, isSignInWithEmailLink,
-      RecaptchaVerifier, signInWithPhoneNumber,
-      onAuthStateChanged, signOut, updateProfile
+      createUserWithEmailAndPassword, signInWithEmailAndPassword,
+      onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
+    // ✅ Firebase Config
     const firebaseConfig = {
       apiKey: "AIzaSyC6421R1kr0jYwUJFbjB2YzIerlJw_cdLc",
       authDomain: "reelhub-24616.firebaseapp.com",
@@ -92,9 +82,21 @@
     const provider = new GoogleAuthProvider();
 
     const msg = document.getElementById("msg");
-    const userBox = document.getElementById("userBox");
+    const otpBox = document.getElementById("otpBox");
 
+    // ==========================================
+    // 🔴 EMAILJS CONFIG — YAHAN APNI VALUES DAALEIN
+    // ==========================================
+    const EMAILJS_PUBLIC_KEY = "YOUR_PUBLIC_KEY_HERE";
+    const EMAILJS_SERVICE_ID = "YOUR_SERVICE_ID_HERE";
+    const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID_HERE";
+
+    // EmailJS init
+    emailjs.init(EMAILJS_PUBLIC_KEY);
+
+    // ==========================================
     // Tab switch
+    // ==========================================
     window.showAuth = (name) => {
       document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
       document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
@@ -103,110 +105,130 @@
       msg.textContent = "";
     };
 
-    // ✅ After Login → Save to localStorage
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        const userData = {
-          uid: user.uid,
-          name: user.displayName || user.email?.split("@")[0] || "User",
-          email: user.email || user.phoneNumber || "",
-          photo: user.photoURL || ""
-        };
-        localStorage.setItem("paisapay_user", JSON.stringify(userData));
-        msg.className = "green";
-        msg.textContent = "✅ Login ho gaya!";
-        userBox.innerHTML = `
-          <p><b>${userData.name}</b></p>
-          <p style="font-size:12px;color:#666;">${userData.email}</p>
-          <a class="link" href="index.html">🏠 Home par jaayein</a>
-          <button class="main alt" id="logoutBtn">Logout</button>
-        `;
-        document.getElementById("logoutBtn").onclick = async () => {
-          await signOut(auth);
-          localStorage.removeItem("paisapay_user");
-          location.reload();
-        };
-      }
-    });
+    // ==========================================
+    // OTP Variables
+    // ==========================================
+    let otp = null, otpEmail = null, otpExpiry = null;
 
-    // 📧 EMAIL OTP via Email Link (Firebase doesn't have 6-digit Email OTP without paid)
-    // Actually Firebase has "Email Link" (magic link) free. For true 6-digit, we use Email Link flow.
-    document.getElementById("sendEmailOtpBtn").addEventListener("click", async () => {
-      const email = document.getElementById("emailInput").value.trim();
-      if (!email) return msg.textContent = "Email daalein";
-
-      const actionCodeSettings = {
-        url: window.location.href, // current page
-        handleCodeInApp: true
-      };
-
-      try {
-        await sendSignInLinkToEmail(auth, email, actionCodeSettings);
-        localStorage.setItem("emailForSignIn", email);
-        msg.className = "green";
-        msg.textContent = "📩 Email par login link bheja gaya! Apna inbox check karein.";
-      } catch (err) {
-        msg.className = "red";
-        msg.textContent = "Error: " + err.message;
-      }
-    });
-
-    // Check if returning from email link
-    if (isSignInWithEmailLink(auth, window.location.href)) {
-      let email = localStorage.getItem("emailForSignIn");
-      if (!email) {
-        email = prompt("Apna email daalein (jo link par bheja tha):");
-      }
-      signInWithEmailLink(auth, email, window.location.href)
-        .then(() => localStorage.removeItem("emailForSignIn"))
-        .catch(err => msg.textContent = "Error: " + err.message);
+    function generateOtp() {
+      return Math.floor(100000 + Math.random() * 900000).toString();
     }
 
-    // 📱 PHONE OTP
-    let recaptchaVerifier;
-    let confirmationResult;
-
-    window.setupRecaptcha = () => {
-      if (!recaptchaVerifier) {
-        recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha-container", {
-          size: "invisible"
-        });
+    // ==========================================
+    // 📧 Send OTP
+    // ==========================================
+    document.getElementById("sendOtpBtn").addEventListener("click", async () => {
+      const email = document.getElementById("emailInput").value.trim();
+      if (!email || !email.includes("@")) {
+        msg.className = "red";
+        msg.textContent = "Sahi email daalein";
+        return;
       }
-    };
 
-    document.getElementById("sendPhoneOtpBtn").addEventListener("click", async () => {
-      const phone = document.getElementById("phoneInput").value.trim();
-      if (!phone.startsWith("+")) return msg.textContent = "Country code ke saath daalein (e.g. +919876543210)";
+      otp = generateOtp();
+      otpEmail = email;
+      otpExpiry = Date.now() + 5 * 60 * 1000;
+
+      msg.className = "";
+      msg.textContent = "⏳ OTP bhej rahe hain...";
+
       try {
-        setupRecaptcha();
-        confirmationResult = await signInWithPhoneNumber(auth, phone, recaptchaVerifier);
+        const res = await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+          to_email: email,
+          otp: otp
+        });
+        console.log("EmailJS success:", res);
         msg.className = "green";
-        msg.textContent = "📩 OTP bheja gaya!";
-        document.getElementById("phoneOtpBox").style.display = "block";
+        msg.textContent = "✅ OTP bhej diya! Inbox check karein.";
+        otpBox.style.display = "block";
+      } catch (err) {
+        console.error("EmailJS error:", err);
+        msg.className = "red";
+        msg.textContent = "❌ OTP send failed: " + (err.text || err.message || JSON.stringify(err));
+      }
+    });
+
+    // ==========================================
+    // Resend OTP
+    // ==========================================
+    document.getElementById("resendOtpBtn").addEventListener("click", async () => {
+      otp = generateOtp();
+      otpExpiry = Date.now() + 5 * 60 * 1000;
+      try {
+        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+          to_email: otpEmail,
+          otp: otp
+        });
+        msg.className = "green";
+        msg.textContent = "✅ Naya OTP bheja gaya!";
+      } catch (err) {
+        msg.className = "red";
+        msg.textContent = "❌ Resend failed: " + (err.text || err.message);
+      }
+    });
+
+    // ==========================================
+    // Verify OTP → Firebase login/create
+    // ==========================================
+    document.getElementById("verifyOtpBtn").addEventListener("click", async () => {
+      const entered = document.getElementById("otpInput").value.trim();
+      if (!entered) {
+        msg.className = "red";
+        msg.textContent = "OTP daalein";
+        return;
+      }
+      if (!otp || entered !== otp) {
+        msg.className = "red";
+        msg.textContent = "❌ Galat OTP";
+        return;
+      }
+      if (Date.now() > otpExpiry) {
+        msg.className = "red";
+        msg.textContent = "❌ OTP expire ho gaya, resend karein";
+        return;
+      }
+
+      const dummyPass = "OTP_" + otpEmail + "_PAISAPAY";
+      try {
+        try {
+          await signInWithEmailAndPassword(auth, otpEmail, dummyPass);
+        } catch {
+          await createUserWithEmailAndPassword(auth, otpEmail, dummyPass);
+        }
+        msg.className = "green";
+        msg.textContent = "✅ Login ho gaya!";
       } catch (err) {
         msg.className = "red";
         msg.textContent = "Error: " + err.message;
       }
     });
 
-    document.getElementById("verifyPhoneOtpBtn").addEventListener("click", async () => {
-      const otp = document.getElementById("phoneOtp").value.trim();
-      if (!otp) return msg.textContent = "OTP daalein";
-      try {
-        await confirmationResult.confirm(otp);
-      } catch (err) {
-        msg.className = "red";
-        msg.textContent = "Galat OTP: " + err.message;
-      }
-    });
-
-    // 🔵 GOOGLE
+    // ==========================================
+    // Google Login
+    // ==========================================
     document.getElementById("googleBtn").addEventListener("click", async () => {
       try {
         await signInWithPopup(auth, provider);
       } catch (err) {
         msg.className = "red";
         msg.textContent = "Error: " + err.message;
+      }
+    });
+
+    // ==========================================
+    // Auth state → redirect
+    // ==========================================
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        const userData = {
+          uid: user.uid,
+          name: user.displayName || user.email?.split("@")[0] || "User",
+          email: user.email || "",
+          photo: user.photoURL || ""
+        };
+        localStorage.setItem("paisapay_user", JSON.stringify(userData));
+        msg.className = "green";
+        msg.innerHTML = `✅ Login ho gaya!<br><a href="index.html" style="color:#1e88e5;font-weight:bold;">🏠 Home par jaayein</a>`;
       }
     });
   </script>
