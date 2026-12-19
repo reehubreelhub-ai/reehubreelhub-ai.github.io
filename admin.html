@@ -61,7 +61,7 @@
     <div class="tabs">
       <button class="tab active" onclick="showTab('payments')">💸 Payments</button>
       <button class="tab" onclick="showTab('tasks')">📋 Tasks</button>
-      <button class="tab" onclick="showTab('proofs')">📸 Task Proofs</button>
+      <button class="tab" onclick="showTab('proofs')">📸 Proofs</button>
       <button class="tab" onclick="showTab('redeem')">🎁 Redeem</button>
       <button class="tab" onclick="showTab('specialLink')">🔗 Special Link</button>
       <button class="tab" onclick="showTab('users')">👥 Users</button>
@@ -115,7 +115,7 @@
       <div id="codeList"></div>
     </div>
 
-    <!-- 🔗 SPECIAL LINK (NEW) -->
+    <!-- 🔗 SPECIAL LINK -->
     <div id="specialLink" class="section">
       <div class="card">
         <h4>🔗 Shortun Link Set Karein</h4>
@@ -216,7 +216,7 @@
     }
 
     // ==========================================
-    // 🔗 SPECIAL LINK (Shortun)
+    // 🔗 SPECIAL LINK
     // ==========================================
     async function loadSpecialLink() {
       const docRef = doc(db, "settings", "specialLink");
@@ -240,10 +240,8 @@
     document.getElementById("saveLinkBtn").addEventListener("click", async () => {
       const link = document.getElementById("slLink").value.trim();
       const coins = parseInt(document.getElementById("slCoins").value);
-
       if (!link || !coins) return showLinkStatus("❌ Link aur coins daalein", true);
       showLinkStatus("⏳ Saving...");
-
       try {
         await setDoc(doc(db, "settings", "specialLink"), {
           link, coins, updatedAt: serverTimestamp()
