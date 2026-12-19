@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PaisaPay - Wallet</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 15px 15px 80px; }
+    h2 { color: #1e88e5; margin-bottom: 15px; }
+    .balance-box { background: linear-gradient(135deg, #1e88e5, #0d47a1); color: white; padding: 25px; border-radius: 16px; text-align: center; margin-bottom: 15px; }
+    .balance-box p { font-size: 13px; opacity: 0.9; }
+    .balance-box h1 { font-size: 36px; margin: 5px 0; }
+    .withdraw-box { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; }
+    .withdraw-box input { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; }
+    .withdraw-box button { width: 100%; padding: 12px; background: #1e88e5; color: white; border: none; border-radius: 8px; cursor: pointer; }
+    .withdraw-box button:disabled { background: #ccc; }
+    .txn-item { display: flex; justify-content: space-between; padding: 10px; background: white; border-radius: 8px; margin-bottom: 8px; }
+    .txn-item .amount { font-weight: bold; }
+    .txn-item .credit { color: #28a745; }
+    .txn-item .debit { color: #dc3545; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; justify-content: space-around; padding: 10px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); max-width: 500px; margin: 0 auto; }
+    .nav-item { text-align: center; font-size: 11px; color: #888; text-decoration: none; }
+    .nav-item.active { color: #1e88e5; font-weight: bold; }
+    .nav-item .icon { font-size: 20px; display: block; }
+    .lock-msg { text-align: center; padding: 50px 20px; color: #dc3545; }
+    .lock-msg a { color: #1e88e5; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div id="lockMsg" class="lock-msg" style="display:none;">
+    ⛔ Pehle login karein<br><br><a href="auth.html">Login Page</a>
+  </div>
+  <div id="walletContent" style="display:none;">
+    <h2>💰 Wallet</h2>
+    <div class="balance-box">
+      <p>Available Balance</p>
+      <h1>₹<span id="balance">0</span></h1>
+    </div>
+    <div class="withdraw-box">
+      <h4>Withdraw</h4>
+      <input type="text" id="upiId" placeholder="UPI ID (example@upi)" />
+      <input type="number" id="amount" placeholder="Amount (min ₹100)" />
+      <button id="withdrawBtn">Withdraw</button>
+    </div>
+    <h4 style="margin-bottom:10px;">Transaction History</h4>
+    <div id="txnList"></div>
+  </div>
+  <div class="bottom-nav" id="bottomNav" style="display:none;">
+    <a href="index.html" class="nav-item"><span class="icon">🏠</span>Home</a>
+    <a href="tasks.html" class="nav-item"><span class="icon">📋</span>Tasks</a>
+    <a href="leaderboard.html" class="nav-item"><span class="icon">🏆</span>Leaderboard</a>
+    <a href="wallet.html" class="nav-item active"><span class="icon">💰</span>Wallet</a>
+    <a href="profile.html" class="nav-item"><span class="icon">👤</span>Profile</a>
+  </div>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, doc, getDoc, updateDoc, increment, collection, addDoc, serverTimestamp, query, where, getDocs }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    const firebaseConfig = {
+      apiKey: "AIzaSyC6421R1kr0jYwUJFbjB2YzIerlJw_cdLc",
+      authDomain: "reelhub-24616.firebaseapp.com",
+      projectId: "reelhub-24616",
+      storageBucket: "reelhub-24616.appspot.com",
+      messagingSenderId: "397521504045",
+      appId: "1:397521504045:web:bf6d3652a7375fd632b5a4"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const savedUser = JSON.parse(localStorage.getItem("paisapay_user") || "null");
+    if (!savedUser) {
+      document.getElementById("lockMsg").style.display = "block";
+    } else {
+      document.getElementById("walletContent").style.display = "block";
+      document.getElementById("bottomNav").style.display = "flex";
+      loadWallet(savedUser);
+    }
+    async function loadWallet(user) {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (snap.exists()) {
+        document.getElementById("balance").textContent = snap.data().balance || 0;
+      }
+      const q = query(collection(db, "transactions"), where("uid", "==", user.uid));
+      const txSnap = await getDocs(q);
+      const list = document.getElementById("txnList");
+      list.innerHTML = "";
+      txSnap.forEach(d => {
+        const t = d.data();
+        const div = document.createElement("div");
+        div.className = "txn-item";
+        div.innerHTML = `
+          <span>${t.type === "withdraw" ? "Withdraw" : "Task Reward"}</span>
+          <span class="amount ${t.type === "withdraw" ? "debit" : "credit"}">
+            ${t.type === "withdraw" ? "-" : "+"}₹${t.amount}
+          </span>
+        `;
+        list.appendChild(div);
+      });
+    }
+    document.getElementById("withdrawBtn").addEventListener("click", async () => {
+      const upi = document.getElementById("upi
