@@ -11,7 +11,7 @@
     .top-info { font-size: 12px; color: #666; margin-bottom: 12px; }
     .top-info button { background: #dc3545; color: white; border: none; padding: 4px 10px; border-radius: 6px; margin-left: 8px; cursor: pointer; }
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; }
-    .tab { flex: 1; min-width: 80px; padding: 10px 4px; background: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
+    .tab { flex: 1; min-width: 90px; padding: 10px 4px; background: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
     .tab.active { background: #1e88e5; color: white; }
     .section { display: none; }
     .section.active { display: block; }
@@ -39,6 +39,7 @@
     .send-code-box { background: #f0f7ff; border: 1px dashed #1e88e5; padding: 10px; border-radius: 10px; margin-top: 8px; }
     .send-code-box label { font-size: 12px; color: #1e88e5; font-weight: bold; }
     .send-code-box input { background: white; margin-top: 4px; }
+    .proof-img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 8px; margin-top: 8px; border: 1px solid #eee; }
   </style>
 </head>
 <body>
@@ -60,6 +61,7 @@
     <div class="tabs">
       <button class="tab active" onclick="showTab('payments')">💸 Payments</button>
       <button class="tab" onclick="showTab('tasks')">📋 Tasks</button>
+      <button class="tab" onclick="showTab('proofs')">📸 Task Proofs</button>
       <button class="tab" onclick="showTab('redeem')">🎁 Redeem</button>
       <button class="tab" onclick="showTab('users')">👥 Users</button>
     </div>
@@ -89,6 +91,14 @@
         <div id="statusMsg"></div>
       </div>
       <div id="taskList"></div>
+    </div>
+
+    <!-- 📸 TASK PROOFS (NEW) -->
+    <div id="proofs" class="section">
+      <h4 style="margin-bottom:10px;">📸 Pending Task Proofs</h4>
+      <div id="pendingProofs"><p class="empty">Loading...</p></div>
+      <h4 style="margin:15px 0 10px;">📜 Proof History</h4>
+      <div id="proofHistory"><p class="empty">Loading...</p></div>
     </div>
 
     <!-- 🎁 REDEEM CODES -->
@@ -155,6 +165,7 @@
           document.getElementById("adminEmail").textContent = user.email;
           loadPayments();
           loadTasks();
+          loadProofs();
           loadCodes();
           loadUsers();
         } else {
@@ -186,7 +197,7 @@
     }
 
     // ==========================================
-    // 💸 PAYMENTS (With Send Code System)
+    // 💸 PAYMENTS
     // ==========================================
     async function loadPayments() {
       const pendingList = document.getElementById("pendingList");
@@ -197,7 +208,6 @@
       try {
         const q = query(collection(db, "withdrawals"), orderBy("createdAt", "desc"));
         const snap = await getDocs(q);
-
         let pendingHtml = "", historyHtml = "";
 
         snap.forEach(d => {
@@ -208,11 +218,10 @@
           let actionSection = "";
           if (w.status === "pending") {
             if (isGiftCard) {
-              // Gift Card → Code bhejo
               actionSection = `
                 <div class="send-code-box">
                   <label>🎁 ${w.method} Code daalein:</label>
-                  <input id="code_${d.id}" placeholder="Gift Card / Redeem Code yahan daalein" />
+                  <input id="code_${d.id}" placeholder="Gift Card / Redeem Code" />
                   <div class="row" style="margin-top:6px;">
                     <button class="success small" data-act="sendcode" data-id="${d.id}">📤 Send Code & Approve</button>
                     <button class="danger small" data-act="reject" data-id="${d.id}">❌ Reject</button>
@@ -220,9 +229,8 @@
                 </div>
               `;
             } else {
-              // UPI / Bank → UTR daalo
               actionSection = `
-                <input id="utr_${d.id}" placeholder="UTR / Transaction ID (optional)" style="margin-top:6px;" />
+                <input id="utr_${d.id}" placeholder="UTR / Transaction ID" style="margin-top:6px;" />
                 <div class="row" style="margin-top:6px;">
                   <button class="success small" data-act="approve" data-id="${d.id}">✅ Approve (Paid)</button>
                   <button class="danger small" data-act="reject" data-id="${d.id}">❌ Reject</button>
@@ -251,7 +259,6 @@
         pendingList.innerHTML = pendingHtml || "<p class='empty'>Koi pending payment nahi hai.</p>";
         historyList.innerHTML = historyHtml || "<p class='empty'>Abhi koi history nahi.</p>";
 
-        // Bind buttons
         document.querySelectorAll("#pendingList button").forEach(btn => {
           btn.onclick = async () => {
             const id = btn.dataset.id;
@@ -261,41 +268,30 @@
             if (act === "sendcode") {
               const code = document.getElementById("code_" + id)?.value.trim();
               if (!code) return alert("Code daalein!");
-              if (!confirm(`Code "${code}" user ko bhejna hai? Approve ho jayega.`)) return;
-
+              if (!confirm(`Code "${code}" user ko bhejna hai?`)) return;
               await updateDoc(doc(db, "withdrawals", id), {
-                status: "approved",
-                codeSent: code,
-                approvedAt: serverTimestamp()
+                status: "approved", codeSent: code, approvedAt: serverTimestamp()
               });
-              alert(`✅ Code "${code}" user ko bhej diya gaya!`);
-
+              alert(`✅ Code "${code}" bhej diya!`);
             } else if (act === "approve") {
               const utr = document.getElementById("utr_" + id)?.value.trim() || "";
-              if (!confirm(`Approve karna hai? UTR: ${utr || "N/A"}`)) return;
+              if (!confirm(`Approve karna hai?`)) return;
               await updateDoc(doc(db, "withdrawals", id), {
-                status: "approved",
-                utr,
-                approvedAt: serverTimestamp()
+                status: "approved", utr, approvedAt: serverTimestamp()
               });
-              alert("✅ Payment approved!");
-
+              alert("✅ Approved!");
             } else if (act === "reject") {
-              if (!confirm("Reject karna hai? Coins wapas user ko mil jayenge.")) return;
+              if (!confirm("Reject karna hai? Coins wapas milenge.")) return;
               await updateDoc(doc(db, "users", wData.uid), { coins: increment(wData.coins) });
               await updateDoc(doc(db, "withdrawals", id), {
-                status: "rejected",
-                approvedAt: serverTimestamp()
+                status: "rejected", approvedAt: serverTimestamp()
               });
-              alert("❌ Rejected & Coins refunded!");
+              alert("❌ Rejected & Refunded!");
             }
             loadPayments();
           };
         });
-
-      } catch (err) {
-        pendingList.innerHTML = `<p class="empty">❌ ${err.message}</p>`;
-      }
+      } catch (err) { pendingList.innerHTML = `<p class="empty">❌ ${err.message}</p>`; }
     }
 
     // ==========================================
@@ -339,13 +335,98 @@
     }
 
     // ==========================================
+    // 📸 TASK PROOFS (NEW)
+    // ==========================================
+    async function loadProofs() {
+      const pendingList = document.getElementById("pendingProofs");
+      const historyList = document.getElementById("proofHistory");
+      pendingList.innerHTML = "⏳ Loading...";
+      historyList.innerHTML = "⏳ Loading...";
+
+      try {
+        const q = query(collection(db, "taskProofs"), orderBy("createdAt", "desc"));
+        const snap = await getDocs(q);
+        let pendingHtml = "", historyHtml = "";
+
+        snap.forEach(d => {
+          const p = d.data();
+          const badge = `<span class="badge ${p.status}">${p.status.toUpperCase()}</span>`;
+          const img = p.proofUrl ? `<img src="${p.proofUrl}" class="proof-img" />` : "<p style='color:#999;'>No image</p>";
+
+          const item = `
+            <div class="item">
+              <p><b>${p.name || "User"}</b> (${p.email || ""})</p>
+              <p>📋 Task: <b>${p.taskTitle}</b></p>
+              <p>🪙 Reward: ${p.reward} Coins</p>
+              <p>Status: ${badge}</p>
+              ${img}
+              ${p.status === "pending" ? `
+                <div class="row" style="margin-top:8px;">
+                  <button class="success small" data-act="approve" data-id="${d.id}">✅ Approve</button>
+                  <button class="danger small" data-act="reject" data-id="${d.id}">❌ Reject</button>
+                </div>
+              ` : ""}
+            </div>
+          `;
+          if (p.status === "pending") pendingHtml += item;
+          else historyHtml += item;
+        });
+
+        pendingList.innerHTML = pendingHtml || "<p class='empty'>Koi pending proof nahi.</p>";
+        historyList.innerHTML = historyHtml || "<p class='empty'>Abhi koi history nahi.</p>";
+
+        // Bind approve/reject
+        document.querySelectorAll("#pendingProofs button").forEach(btn => {
+          btn.onclick = async () => {
+            const id = btn.dataset.id;
+            const act = btn.dataset.act;
+            const pData = snap.docs.find(x => x.id === id).data();
+
+            if (act === "approve") {
+              if (!confirm(`Approve karna hai? ${pData.reward} Coins add honge.`)) return;
+              // Coins add karo
+              await updateDoc(doc(db, "users", pData.uid), {
+                coins: increment(pData.reward),
+                todayEarn: increment(pData.reward),
+                totalEarn: increment(pData.reward),
+                weekEarn: increment(pData.reward)
+              });
+              await addDoc(collection(db, "transactions"), {
+                uid: pData.uid,
+                amount: pData.reward,
+                type: "task",
+                taskTitle: pData.taskTitle,
+                status: "completed",
+                createdAt: serverTimestamp()
+              });
+              await updateDoc(doc(db, "taskProofs", id), {
+                status: "approved",
+                approvedAt: serverTimestamp()
+              });
+              alert("✅ Approved! Coins add ho gaye.");
+            } else {
+              if (!confirm("Reject karna hai?")) return;
+              await updateDoc(doc(db, "taskProofs", id), {
+                status: "rejected",
+                approvedAt: serverTimestamp()
+              });
+              alert("❌ Rejected!");
+            }
+            loadProofs();
+          };
+        });
+      } catch (err) {
+        pendingList.innerHTML = `<p class="empty">❌ ${err.message}</p>`;
+      }
+    }
+
+    // ==========================================
     // 🎁 REDEEM CODES
     // ==========================================
     document.getElementById("addCodeBtn").addEventListener("click", async () => {
       let code = document.getElementById("rCode").value.trim().toUpperCase();
       const coins = parseInt(document.getElementById("rCoins").value);
       const limit = parseInt(document.getElementById("rLimit").value) || 0;
-
       if (!code || !coins) return showRedeemStatus("❌ Code aur Coins daalein", true);
       showRedeemStatus("⏳ Creating...");
       try {
@@ -418,10 +499,7 @@
       if (txt !== "DELETE ALL") return alert("Cancel");
       const snap = await getDocs(collection(db, "users"));
       let count = 0;
-      for (const d of snap.docs) {
-        await deleteDoc(doc(db, "users", d.id));
-        count++;
-      }
+      for (const d of snap.docs) { await deleteDoc(doc(db, "users", d.id)); count++; }
       alert(`✅ ${count} users deleted!`);
       loadUsers();
     });
