@@ -8,11 +8,12 @@
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
     body { background: #f4f6fa; padding: 15px 15px 80px; color: #1a1a1a; }
 
+    /* Profile Header */
     .profile-header {
       background: linear-gradient(135deg, #1e88e5, #0d47a1);
       color: white; border-radius: 20px; padding: 25px 15px;
       text-align: center; margin-bottom: 20px;
-      box-shadow: 0 4px 12px rgba(30,136,229,0.25);
+      box-shadow: 0 4px 12px rgba(30,136,229,0.25); position: relative;
     }
     .profile-header img {
       width: 90px; height: 90px; border-radius: 50%;
@@ -20,53 +21,88 @@
     }
     .profile-header h2 { font-size: 20px; font-weight: bold; }
     .profile-header p { font-size: 13px; opacity: 0.9; margin-top: 3px; }
-
-    .stats-row {
-      display: flex; gap: 12px; margin-bottom: 20px;
+    .edit-btn {
+      position: absolute; top: 15px; right: 15px;
+      background: rgba(255,255,255,0.2); color: white; border: none;
+      padding: 6px 12px; border-radius: 20px; font-size: 12px;
+      font-weight: bold; cursor: pointer;
     }
-    .stat-box {
-      flex: 1; background: white; padding: 15px; border-radius: 16px;
+
+    /* Stats Cards */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+    .stat-card {
+      background: white; padding: 14px 8px; border-radius: 14px;
       text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
-    .stat-box .icon { font-size: 22px; }
-    .stat-box h4 { font-size: 12px; color: #777; margin: 5px 0; }
-    .stat-box p { font-size: 16px; font-weight: bold; color: #1e88e5; }
+    .stat-card .icon { font-size: 20px; }
+    .stat-card h4 { font-size: 11px; color: #777; margin: 4px 0; }
+    .stat-card p { font-size: 15px; font-weight: bold; color: #1e88e5; }
 
-    .info-card {
+    /* Section Card */
+    .section-card {
       background: white; border-radius: 16px; padding: 18px;
       margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
-    .info-row {
+    .section-card h3 {
+      font-size: 16px; font-weight: bold; margin-bottom: 12px;
+      color: #333; display: flex; align-items: center; gap: 6px;
+    }
+
+    /* History Item */
+    .history-item {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 12px 0; border-bottom: 1px solid #f0f0f0;
+      padding: 10px 0; border-bottom: 1px solid #f0f0f0;
     }
-    .info-row:last-child { border-bottom: none; }
-    .info-row span:first-child { font-size: 14px; color: #666; }
-    .info-row span:last-child { font-size: 14px; font-weight: bold; color: #333; }
+    .history-item:last-child { border-bottom: none; }
+    .history-item .info h5 { font-size: 13px; font-weight: 600; color: #333; }
+    .history-item .info p { font-size: 11px; color: #999; margin-top: 2px; }
+    .history-item .amount { font-size: 14px; font-weight: bold; }
+    .history-item .amount.credit { color: #28a745; }
+    .history-item .amount.debit { color: #dc3545; }
+    .history-item .status {
+      font-size: 10px; padding: 2px 8px; border-radius: 10px;
+      margin-top: 3px; display: inline-block;
+    }
+    .status.pending { background: #fff3cd; color: #856404; }
+    .status.approved { background: #d4edda; color: #155724; }
+    .status.rejected { background: #f8d7da; color: #721c24; }
+    .status.completed { background: #d4edda; color: #155724; }
 
-    .ref-card {
-      background: linear-gradient(135deg, #ffb300, #ff8f00);
-      color: white; border-radius: 16px; padding: 18px; text-align: center;
-      margin-bottom: 15px; box-shadow: 0 4px 10px rgba(255,143,0,0.25);
-    }
-    .ref-card h4 { font-size: 15px; font-weight: bold; margin-bottom: 8px; }
-    .ref-card .code {
-      background: rgba(255,255,255,0.25); padding: 10px;
-      border-radius: 10px; font-size: 20px; font-weight: bold; letter-spacing: 2px;
-      margin-bottom: 10px;
-    }
-    .ref-card button {
-      background: white; color: #ff8f00; border: none;
-      padding: 8px 16px; border-radius: 8px; font-weight: bold; cursor: pointer;
-      font-size: 13px;
-    }
+    .empty-text { text-align: center; color: #999; font-size: 13px; padding: 15px 0; }
 
+    /* Logout */
     .logout-btn {
       width: 100%; padding: 14px; background: #dc3545; color: white;
-      border: none; border-radius: 14px; font-size: 15px; font-weight: bold;
-      cursor: pointer; box-shadow: 0 4px 10px rgba(220,53,69,0.25);
+      border: none; border-radius: 14px; font-size: 15px;
+      font-weight: bold; cursor: pointer;
+      box-shadow: 0 4px 10px rgba(220,53,69,0.25);
     }
 
+    /* Edit Modal */
+    .modal {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5); z-index: 100;
+      justify-content: center; align-items: center; padding: 20px;
+    }
+    .modal-content {
+      background: white; border-radius: 18px; padding: 20px;
+      width: 100%; max-width: 360px;
+    }
+    .modal-content h3 { font-size: 18px; margin-bottom: 15px; text-align: center; }
+    .modal-content label { font-size: 12px; color: #666; display: block; margin-top: 10px; }
+    .modal-content input {
+      width: 100%; padding: 10px; margin-top: 4px;
+      border: 1px solid #ddd; border-radius: 8px; font-size: 14px;
+    }
+    .modal-btns { display: flex; gap: 10px; margin-top: 18px; }
+    .modal-btns button {
+      flex: 1; padding: 11px; border: none; border-radius: 10px;
+      font-weight: bold; cursor: pointer; font-size: 14px;
+    }
+    .btn-cancel { background: #eee; color: #333; }
+    .btn-save { background: #1e88e5; color: white; }
+
+    /* Bottom Nav */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; background: white;
       display: flex; justify-content: space-around; padding: 8px 0;
@@ -88,50 +124,69 @@
 
   <div id="profileContent" style="display:none;">
 
+    <!-- Profile Header -->
     <div class="profile-header">
+      <button class="edit-btn" id="editBtn">✏️ Edit</button>
       <img id="userPhoto" src="" />
       <h2 id="userName">User</h2>
       <p id="userEmail">email</p>
+      <p id="userPhone" style="font-size:12px; margin-top:2px;"></p>
     </div>
 
-    <div class="stats-row">
-      <div class="stat-box">
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
         <div class="icon">🪙</div>
         <h4>Coins</h4>
         <p id="coins">0</p>
       </div>
-      <div class="stat-box">
+      <div class="stat-card">
         <div class="icon">🏆</div>
         <h4>Total Earn</h4>
         <p id="totalEarn">0</p>
       </div>
-    </div>
-
-    <div class="info-card">
-      <div class="info-row">
-        <span>📈 Today's Earn</span>
-        <span id="todayEarn">0 Coins</span>
-      </div>
-      <div class="info-row">
-        <span>📅 This Week</span>
-        <span id="weekEarn">0 Coins</span>
-      </div>
-      <div class="info-row">
-        <span>💰 Balance in ₹</span>
-        <span id="rupee">₹0.00</span>
+      <div class="stat-card">
+        <div class="icon">💸</div>
+        <h4>Withdrawn</h4>
+        <p id="totalWithdraw">0</p>
       </div>
     </div>
 
-    <div class="ref-card">
-      <h4>🎁 Referral Code</h4>
-      <div class="code" id="refCode">PP0000</div>
-      <button id="shareBtn">📤 Share karo</button>
+    <!-- Withdrawal History -->
+    <div class="section-card">
+      <h3>💸 Withdrawal History</h3>
+      <div id="withdrawHistory"><p class="empty-text">Abhi koi withdrawal nahi.</p></div>
     </div>
 
+    <!-- Earning History -->
+    <div class="section-card">
+      <h3>📈 Earning History</h3>
+      <div id="earningHistory"><p class="empty-text">Abhi koi earning nahi.</p></div>
+    </div>
+
+    <!-- Logout -->
     <button class="logout-btn" id="logoutBtn">🚪 Logout</button>
 
   </div>
 
+  <!-- Edit Modal -->
+  <div class="modal" id="editModal">
+    <div class="modal-content">
+      <h3>✏️ Edit Profile</h3>
+      <label>Name</label>
+      <input type="text" id="editName" placeholder="Apna naam" />
+      <label>Phone</label>
+      <input type="tel" id="editPhone" placeholder="+91XXXXXXXXXX" />
+      <label>Photo URL</label>
+      <input type="url" id="editPhoto" placeholder="https://..." />
+      <div class="modal-btns">
+        <button class="btn-cancel" id="cancelEdit">Cancel</button>
+        <button class="btn-save" id="saveEdit">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
   <div class="bottom-nav" id="bottomNav" style="display:none;">
     <a href="home.html" class="nav-item"><span class="icon">🏠</span>Home</a>
     <a href="tasks.html" class="nav-item"><span class="icon">📋</span>Tasks</a>
@@ -143,7 +198,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -160,28 +215,22 @@
     const db = getFirestore(app);
 
     let currentUser = null;
+    let userData = {};
 
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         document.getElementById("lockMsg").style.display = "block";
         return;
       }
-
       currentUser = {
         uid: user.uid,
-        name: user.displayName || user.email?.split("@")[0] || "User",
         email: user.email || "",
         photo: user.photoURL || ""
       };
-
       document.getElementById("profileContent").style.display = "block";
       document.getElementById("bottomNav").style.display = "flex";
-
-      document.getElementById("userName").textContent = currentUser.name;
-      document.getElementById("userEmail").textContent = currentUser.email;
-      document.getElementById("userPhoto").src = currentUser.photo || "https://via.placeholder.com/90";
-
       await loadProfile();
+      await loadHistories();
     });
 
     async function loadProfile() {
@@ -189,37 +238,116 @@
       const snap = await getDoc(userRef);
 
       if (!snap.exists()) {
-        await setDoc(userRef, {
-          uid: currentUser.uid, name: currentUser.name, email: currentUser.email,
-          photo: currentUser.photo, coins: 0, todayEarn: 0, totalEarn: 0, weekEarn: 0,
-          referralCode: "PP" + currentUser.uid.slice(0, 6).toUpperCase(),
+        userData = {
+          uid: currentUser.uid,
+          name: currentUser.email?.split("@")[0] || "User",
+          email: currentUser.email,
+          phone: "",
+          photo: currentUser.photo,
+          coins: 0, todayEarn: 0, totalEarn: 0, weekEarn: 0,
           createdAt: serverTimestamp()
+        };
+        await setDoc(userRef, userData);
+      } else {
+        userData = snap.data();
+      }
+
+      document.getElementById("userName").textContent = userData.name || "User";
+      document.getElementById("userEmail").textContent = userData.email || "";
+      document.getElementById("userPhone").textContent = userData.phone || "";
+      document.getElementById("userPhoto").src = userData.photo || "https://via.placeholder.com/90";
+
+      document.getElementById("coins").textContent = userData.coins || 0;
+      document.getElementById("totalEarn").textContent = userData.totalEarn || 0;
+    }
+
+    async function loadHistories() {
+      // Withdrawal History
+      const wQ = query(collection(db, "withdrawals"), where("uid", "==", currentUser.uid));
+      const wSnap = await getDocs(wQ);
+      const wList = document.getElementById("withdrawHistory");
+      let totalWithdraw = 0;
+      wList.innerHTML = "";
+
+      if (wSnap.empty) {
+        wList.innerHTML = "<p class='empty-text'>Abhi koi withdrawal nahi.</p>";
+      } else {
+        const wArr = [];
+        wSnap.forEach(d => wArr.push(d.data()));
+        wArr.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+        wArr.forEach(w => {
+          if (w.status === "approved" || w.status === "pending") totalWithdraw += (w.coins || 0);
+          const div = document.createElement("div");
+          div.className = "history-item";
+          div.innerHTML = `
+            <div class="info">
+              <h5>${w.method || "Withdraw"}</h5>
+              <p>${w.details || ""}</p>
+              <span class="status ${w.status}">${w.status}</span>
+            </div>
+            <div class="amount debit">-🪙 ${w.coins || 0}</div>
+          `;
+          wList.appendChild(div);
         });
-        fillData({ coins: 0, todayEarn: 0, totalEarn: 0, weekEarn: 0, referralCode: "PP" + currentUser.uid.slice(0, 6).toUpperCase() });
+      }
+      document.getElementById("totalWithdraw").textContent = totalWithdraw;
+
+      // Earning History
+      const eQ = query(collection(db, "transactions"), where("uid", "==", currentUser.uid));
+      const eSnap = await getDocs(eQ);
+      const eList = document.getElementById("earningHistory");
+      eList.innerHTML = "";
+
+      const eArr = [];
+      eSnap.forEach(d => {
+        const t = d.data();
+        if (t.type !== "withdraw") eArr.push(t);
+      });
+      eArr.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+      if (eArr.length === 0) {
+        eList.innerHTML = "<p class='empty-text'>Abhi koi earning nahi.</p>";
       } else {
-        fillData(snap.data());
+        eArr.forEach(e => {
+          const div = document.createElement("div");
+          div.className = "history-item";
+          div.innerHTML = `
+            <div class="info">
+              <h5>${e.taskTitle || (e.type === "gift" ? "Daily Gift" : "Task Reward")}</h5>
+              <p>${e.type === "gift" ? "🎁 Gift" : "📋 Task"}</p>
+            </div>
+            <div class="amount credit">+🪙 ${e.amount || 0}</div>
+          `;
+          eList.appendChild(div);
+        });
       }
     }
 
-    function fillData(d) {
-      document.getElementById("coins").textContent = d.coins || 0;
-      document.getElementById("totalEarn").textContent = d.totalEarn || 0;
-      document.getElementById("todayEarn").textContent = (d.todayEarn || 0) + " Coins";
-      document.getElementById("weekEarn").textContent = (d.weekEarn || 0) + " Coins";
-      document.getElementById("rupee").textContent = "₹" + ((d.coins || 0) / 120).toFixed(2);
-      document.getElementById("refCode").textContent = d.referralCode || "-";
-    }
+    // Edit Modal
+    const modal = document.getElementById("editModal");
+    document.getElementById("editBtn").addEventListener("click", () => {
+      document.getElementById("editName").value = userData.name || "";
+      document.getElementById("editPhone").value = userData.phone || "";
+      document.getElementById("editPhoto").value = userData.photo || "";
+      modal.style.display = "flex";
+    });
+    document.getElementById("cancelEdit").addEventListener("click", () => {
+      modal.style.display = "none";
+    });
+    document.getElementById("saveEdit").addEventListener("click", async () => {
+      const name = document.getElementById("editName").value.trim();
+      const phone = document.getElementById("editPhone").value.trim();
+      const photo = document.getElementById("editPhoto").value.trim();
 
-    // Share referral
-    document.getElementById("shareBtn").addEventListener("click", async () => {
-      const code = document.getElementById("refCode").textContent;
-      const text = `🎉 PaisaPay join karein! Mera referral code: ${code}\nLink: ${window.location.origin}/auth.html?ref=${code}`;
-      if (navigator.share) {
-        try { await navigator.share({ title: "PaisaPay", text }); } catch {}
-      } else {
-        navigator.clipboard.writeText(text);
-        alert("📋 Referral link copy ho gaya!");
-      }
+      if (!name) return alert("Naam daalein");
+
+      await updateDoc(doc(db, "users", currentUser.uid), {
+        name, phone, photo
+      });
+      alert("✅ Profile update ho gaya!");
+      modal.style.display = "none";
+      await loadProfile();
     });
 
     // Logout
