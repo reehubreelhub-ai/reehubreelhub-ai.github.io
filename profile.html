@@ -28,7 +28,7 @@
       font-weight: bold; cursor: pointer;
     }
 
-    /* Stats Cards */
+    /* Stats */
     .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
     .stat-card {
       background: white; padding: 14px 8px; border-radius: 14px;
@@ -50,23 +50,54 @@
 
     /* History Item */
     .history-item {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 0; border-bottom: 1px solid #f0f0f0;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 12px 0; border-bottom: 1px solid #f0f0f0; gap: 10px;
     }
     .history-item:last-child { border-bottom: none; }
+    .history-item .info { flex: 1; }
     .history-item .info h5 { font-size: 13px; font-weight: 600; color: #333; }
     .history-item .info p { font-size: 11px; color: #999; margin-top: 2px; }
-    .history-item .amount { font-size: 14px; font-weight: bold; }
+    .history-item .amount { font-size: 14px; font-weight: bold; white-space: nowrap; }
     .history-item .amount.credit { color: #28a745; }
     .history-item .amount.debit { color: #dc3545; }
-    .history-item .status {
+
+    .status {
       font-size: 10px; padding: 2px 8px; border-radius: 10px;
-      margin-top: 3px; display: inline-block;
+      margin-top: 5px; display: inline-block; font-weight: bold;
     }
     .status.pending { background: #fff3cd; color: #856404; }
     .status.approved { background: #d4edda; color: #155724; }
     .status.rejected { background: #f8d7da; color: #721c24; }
     .status.completed { background: #d4edda; color: #155724; }
+
+    /* 🎁 Code Box (Highlight) */
+    .code-box {
+      margin-top: 8px;
+      background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+      border: 1.5px dashed #28a745;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px;
+    }
+    .code-box .code-text {
+      font-family: 'Courier New', monospace;
+      font-size: 14px; font-weight: bold; color: #155724;
+      word-break: break-all;
+    }
+    .code-box .copy-btn {
+      background: #28a745; color: white; border: none;
+      padding: 6px 12px; border-radius: 8px; cursor: pointer;
+      font-size: 12px; font-weight: bold; white-space: nowrap;
+    }
+    .code-box .copy-btn:active { transform: scale(0.95); }
+    .code-box .copy-btn.copied { background: #155724; }
+
+    .utr-text {
+      margin-top: 5px; font-size: 11px; color: #666;
+      background: #f5f5f5; padding: 5px 8px; border-radius: 6px;
+      display: inline-block;
+    }
 
     .empty-text { text-align: center; color: #999; font-size: 13px; padding: 15px 0; }
 
@@ -261,6 +292,9 @@
       document.getElementById("totalEarn").textContent = userData.totalEarn || 0;
     }
 
+    // ==========================================
+    // 📋 HISTORIES (With Code Copy Button)
+    // ==========================================
     async function loadHistories() {
       // Withdrawal History
       const wQ = query(collection(db, "withdrawals"), where("uid", "==", currentUser.uid));
@@ -276,19 +310,73 @@
         wSnap.forEach(d => wArr.push(d.data()));
         wArr.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
-        wArr.forEach(w => {
+        wArr.forEach((w, idx) => {
           if (w.status === "approved" || w.status === "pending") totalWithdraw += (w.coins || 0);
+
           const div = document.createElement("div");
           div.className = "history-item";
+
+          // Code box (agar admin ne code send kiya hai)
+          let codeHtml = "";
+          if (w.codeSent) {
+            const codeId = "code_" + idx;
+            codeHtml = `
+              <div class="code-box">
+                <div class="code-text" id="${codeId}">${w.codeSent}</div>
+                <button class="copy-btn" data-code="${w.codeSent}" data-btnid="${codeId}">📋 Copy</button>
+              </div>
+            `;
+          }
+
+          // UTR (UPI/Bank)
+          let utrHtml = "";
+          if (w.utr) {
+            utrHtml = `<div class="utr-text">🔖 UTR: ${w.utr}</div>`;
+          }
+
           div.innerHTML = `
             <div class="info">
               <h5>${w.method || "Withdraw"}</h5>
               <p>${w.details || ""}</p>
               <span class="status ${w.status}">${w.status}</span>
+              ${codeHtml}
+              ${utrHtml}
             </div>
             <div class="amount debit">-🪙 ${w.coins || 0}</div>
           `;
           wList.appendChild(div);
+        });
+
+        // Bind copy buttons
+        document.querySelectorAll(".copy-btn").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const code = btn.dataset.code;
+            const btnId = btn.dataset.btnid;
+            try {
+              await navigator.clipboard.writeText(code);
+              // Button feedback
+              btn.textContent = "✅ Copied!";
+              btn.classList.add("copied");
+              setTimeout(() => {
+                btn.textContent = "📋 Copy";
+                btn.classList.remove("copied");
+              }, 2000);
+            } catch (err) {
+              // Fallback (agar clipboard API fail ho)
+              const textArea = document.createElement("textarea");
+              textArea.value = code;
+              document.body.appendChild(textArea);
+              textArea.select();
+              document.execCommand("copy");
+              document.body.removeChild(textArea);
+              btn.textContent = "✅ Copied!";
+              btn.classList.add("copied");
+              setTimeout(() => {
+                btn.textContent = "📋 Copy";
+                btn.classList.remove("copied");
+              }, 2000);
+            }
+          });
         });
       }
       document.getElementById("totalWithdraw").textContent = totalWithdraw;
@@ -312,10 +400,16 @@
         eArr.forEach(e => {
           const div = document.createElement("div");
           div.className = "history-item";
+          let title = "Task Reward";
+          let emoji = "📋";
+          if (e.type === "gift") { title = "Daily Gift"; emoji = "🎁"; }
+          else if (e.type === "spin") { title = "Spin & Win"; emoji = "🎡"; }
+          else if (e.type === "redeem") { title = `Redeem Code (${e.code || ""})`; emoji = "🎟️"; }
+
           div.innerHTML = `
             <div class="info">
-              <h5>${e.taskTitle || (e.type === "gift" ? "Daily Gift" : "Task Reward")}</h5>
-              <p>${e.type === "gift" ? "🎁 Gift" : "📋 Task"}</p>
+              <h5>${title}</h5>
+              <p>${emoji} ${e.type}</p>
             </div>
             <div class="amount credit">+🪙 ${e.amount || 0}</div>
           `;
@@ -342,9 +436,7 @@
 
       if (!name) return alert("Naam daalein");
 
-      await updateDoc(doc(db, "users", currentUser.uid), {
-        name, phone, photo
-      });
+      await updateDoc(doc(db, "users", currentUser.uid), { name, phone, photo });
       alert("✅ Profile update ho gaya!");
       modal.style.display = "none";
       await loadProfile();
