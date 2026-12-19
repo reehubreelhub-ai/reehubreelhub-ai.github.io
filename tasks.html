@@ -55,7 +55,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getFirestore, collection, getDocs, query, orderBy, where, addDoc, updateDoc, doc, increment, serverTimestamp }
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, collection, getDocs, where, addDoc, updateDoc, doc, increment, serverTimestamp, query }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -68,26 +69,41 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getFirestore(app);
 
-    (async () => {
-      const savedUser = JSON.parse(localStorage.getItem("paisapay_user") || "null");
-      if (!savedUser) {
+    // ✅ Auth ready hone ka wait karein (yahi main bug tha)
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
         document.getElementById("lockMsg").style.display = "block";
         return;
       }
+
+      // localStorage sync karein
+      const savedUser = JSON.parse(localStorage.getItem("paisapay_user") || "null");
+      if (!savedUser || savedUser.uid !== user.uid) {
+        // login session valid hai, lekin localStorage purana hai to use update karein
+        localStorage.setItem("paisapay_user", JSON.stringify({
+          uid: user.uid,
+          name: user.displayName || user.email?.split("@")[0] || "User",
+          email: user.email || "",
+          photo: user.photoURL || ""
+        }));
+      }
+
       document.getElementById("taskContent").style.display = "block";
       document.getElementById("bottomNav").style.display = "flex";
-      loadTasks(savedUser);
-    })();
+
+      loadTasks(user);
+    });
 
     async function loadTasks(user) {
       const list = document.getElementById("taskList");
 
       try {
-        // Firestore se saare tasks load karo
-        const q = query(collection(db, "tasks"), orderBy("createdAt", "desc"));
-        const snap = await getDocs(q);
+        // ❌ pehle orderBy tha jo missing field ki wajah se fail karta tha
+        // ✅ ab simple collection read karte hain
+        const snap = await getDocs(collection(db, "tasks"));
 
         if (snap.empty) {
           list.innerHTML = "<div class='empty'>📭 Abhi koi task nahi hai.<br>Admin Panel se task add karein.</div>";
@@ -96,20 +112,24 @@
 
         list.innerHTML = "";
 
-        // Har task ke liye check karo ki user ne complete kiya hai ya nahi
         for (const d of snap.docs) {
           const task = d.data();
           const taskId = d.id;
 
           // Check: user ne ye task pehle complete kiya?
-          const doneQ = query(
-            collection(db, "transactions"),
-            where("uid", "==", user.uid),
-            where("taskId", "==", taskId),
-            where("type", "==", "task")
-          );
-          const doneSnap = await getDocs(doneQ);
-          const done = !doneSnap.empty;
+          let done = false;
+          try {
+            const doneQ = query(
+              collection(db, "transactions"),
+              where("uid", "==", user.uid),
+              where("taskId", "==", taskId),
+              where("type", "==", "task")
+            );
+            const doneSnap = await getDocs(doneQ);
+            done = !doneSnap.empty;
+          } catch (e) {
+            console.warn("Transaction check failed:", e.message);
+          }
 
           const div = document.createElement("div");
           div.className = "task-card";
@@ -129,7 +149,6 @@
             btn.textContent = "⏳...";
 
             try {
-              // 1️⃣ User ke coins badhao
               await updateDoc(doc(db, "users", user.uid), {
                 coins: increment(task.reward),
                 todayEarn: increment(task.reward),
@@ -137,7 +156,6 @@
                 weekEarn: increment(task.reward)
               });
 
-              // 2️⃣ Transaction record add karo
               await addDoc(collection(db, "transactions"), {
                 uid: user.uid,
                 taskId: taskId,
