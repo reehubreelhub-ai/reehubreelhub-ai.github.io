@@ -75,10 +75,9 @@
     const googleBtn = document.getElementById("googleBtn");
     const msg = document.getElementById("msg");
 
-    // 🔥 Login state check — pehle se login hai to direct home bhejo
+    // ✅ Login state check — agar user pehle se logged in hai to direct home bhejo
     onAuthStateChanged(auth, (user) => {
       if (user) {
-        // User data localStorage mein save karo
         const userData = {
           uid: user.uid,
           name: user.displayName || user.email?.split("@")[0] || "User",
@@ -97,7 +96,7 @@
       }
     });
 
-    // 🔥 Google button click — redirect method
+    // ✅ Google button click
     googleBtn.addEventListener("click", async () => {
       msg.className = "";
       msg.textContent = "⏳ Google par le ja rahe hain...";
@@ -112,7 +111,7 @@
       }
     });
 
-    // 🔥 Redirect result (agar redirect ke baad wapas aaye)
+    // ✅ Redirect ke baad wapas aane par check
     getRedirectResult(auth).then((result) => {
       if (result && result.user) {
         const userData = {
