@@ -98,4 +98,22 @@
       });
     }
     document.getElementById("withdrawBtn").addEventListener("click", async () => {
-      const upi = document.getElementById("upi
+      const upi = document.getElementById("upiId").value.trim();
+      const amount = parseFloat(document.getElementById("amount").value);
+      if (!upi || !amount) return alert("UPI aur amount daalein");
+      if (amount < 100) return alert("Minimum withdrawal ₹100 hai");
+      const userRef = doc(db, "users", savedUser.uid);
+      const snap = await getDoc(userRef);
+      const bal = snap.data().balance || 0;
+      if (amount > bal) return alert("Balance kam hai");
+      await updateDoc(userRef, { balance: increment(-amount) });
+      await addDoc(collection(db, "transactions"), {
+        uid: savedUser.uid, amount, type: "withdraw", upiId: upi,
+        status: "pending", createdAt: serverTimestamp()
+      });
+      alert("Withdrawal request bhej di gayi!");
+      location.reload();
+    });
+  </script>
+</body>
+</html>
