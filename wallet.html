@@ -11,10 +11,13 @@
     .balance-box { background: linear-gradient(135deg, #1e88e5, #0d47a1); color: white; padding: 25px; border-radius: 16px; text-align: center; margin-bottom: 15px; }
     .balance-box p { font-size: 13px; opacity: 0.9; }
     .balance-box h1 { font-size: 36px; margin: 5px 0; }
+    .balance-box .rupee { font-size: 16px; opacity: 0.9; }
     .withdraw-box { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; }
-    .withdraw-box input { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; }
+    .withdraw-box h4 { margin-bottom: 8px; }
+    .withdraw-box input, .withdraw-box select { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; }
     .withdraw-box button { width: 100%; padding: 12px; background: #1e88e5; color: white; border: none; border-radius: 8px; cursor: pointer; }
     .withdraw-box button:disabled { background: #ccc; }
+    .hint { font-size: 11px; color: #888; margin-top: 5px; }
     .txn-item { display: flex; justify-content: space-between; padding: 10px; background: white; border-radius: 8px; margin-bottom: 8px; }
     .txn-item .amount { font-weight: bold; }
     .txn-item .credit { color: #28a745; }
@@ -34,18 +37,30 @@
   <div id="walletContent" style="display:none;">
     <h2>💰 Wallet</h2>
     <div class="balance-box">
-      <p>Available Balance</p>
-      <h1>₹<span id="balance">0</span></h1>
+      <p>Available Coins</p>
+      <h1>🪙 <span id="coins">0</span></h1>
+      <div class="rupee">≈ ₹<span id="rupee">0.00</span> (1200 Coins = ₹10)</div>
     </div>
+
     <div class="withdraw-box">
       <h4>Withdraw</h4>
-      <input type="text" id="upiId" placeholder="UPI ID (example@upi)" />
-      <input type="number" id="amount" placeholder="Amount (min ₹100)" />
-      <button id="withdrawBtn">Withdraw</button>
+      <select id="method">
+        <option value="UPI">UPI</option>
+        <option value="Bank Transfer">Bank Transfer</option>
+        <option value="PhonePe Gift Card">PhonePe Gift Card</option>
+        <option value="Google Redeem Code">Google Redeem Code</option>
+        <option value="Amazon Pay / Flipkart Gift Card">Amazon Pay / Flipkart Gift Card</option>
+      </select>
+      <input type="text" id="details" placeholder="UPI ID / Bank Details / Gift Card Email" />
+      <input type="number" id="coinsInput" placeholder="Coins (min 1200)" />
+      <button id="withdrawBtn">Withdraw Request</button>
+      <p class="hint">Min: 1200 Coins (₹10) | 120 Coins = ₹1</p>
     </div>
+
     <h4 style="margin-bottom:10px;">Transaction History</h4>
     <div id="txnList"></div>
   </div>
+
   <div class="bottom-nav" id="bottomNav" style="display:none;">
     <a href="index.html" class="nav-item"><span class="icon">🏠</span>Home</a>
     <a href="tasks.html" class="nav-item"><span class="icon">📋</span>Tasks</a>
@@ -53,10 +68,12 @@
     <a href="wallet.html" class="nav-item active"><span class="icon">💰</span>Wallet</a>
     <a href="profile.html" class="nav-item"><span class="icon">👤</span>Profile</a>
   </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getFirestore, doc, getDoc, updateDoc, increment, collection, addDoc, serverTimestamp, query, where, getDocs }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
     const firebaseConfig = {
       apiKey: "AIzaSyC6421R1kr0jYwUJFbjB2YzIerlJw_cdLc",
       authDomain: "reelhub-24616.firebaseapp.com",
@@ -65,8 +82,10 @@
       messagingSenderId: "397521504045",
       appId: "1:397521504045:web:bf6d3652a7375fd632b5a4"
     };
+
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+
     const savedUser = JSON.parse(localStorage.getItem("paisapay_user") || "null");
     if (!savedUser) {
       document.getElementById("lockMsg").style.display = "block";
@@ -75,11 +94,15 @@
       document.getElementById("bottomNav").style.display = "flex";
       loadWallet(savedUser);
     }
+
     async function loadWallet(user) {
       const snap = await getDoc(doc(db, "users", user.uid));
       if (snap.exists()) {
-        document.getElementById("balance").textContent = snap.data().balance || 0;
+        const c = snap.data().coins || 0;
+        document.getElementById("coins").textContent = c;
+        document.getElementById("rupee").textContent = (c / 120).toFixed(2);
       }
+
       const q = query(collection(db, "transactions"), where("uid", "==", user.uid));
       const txSnap = await getDocs(q);
       const list = document.getElementById("txnList");
@@ -91,27 +114,36 @@
         div.innerHTML = `
           <span>${t.type === "withdraw" ? "Withdraw" : "Task Reward"}</span>
           <span class="amount ${t.type === "withdraw" ? "debit" : "credit"}">
-            ${t.type === "withdraw" ? "-" : "+"}₹${t.amount}
+            ${t.type === "withdraw" ? "-" : "+"}🪙 ${t.amount}
           </span>
         `;
         list.appendChild(div);
       });
     }
+
     document.getElementById("withdrawBtn").addEventListener("click", async () => {
-      const upi = document.getElementById("upiId").value.trim();
-      const amount = parseFloat(document.getElementById("amount").value);
-      if (!upi || !amount) return alert("UPI aur amount daalein");
-      if (amount < 100) return alert("Minimum withdrawal ₹100 hai");
+      const method = document.getElementById("method").value;
+      const details = document.getElementById("details").value.trim();
+      const coins = parseInt(document.getElementById("coinsInput").value);
+
+      if (!details || !coins) return alert("Details aur Coins daalein");
+      if (coins < 1200) return alert("Minimum 1200 Coins (₹10) withdraw kar sakte hain");
+
       const userRef = doc(db, "users", savedUser.uid);
       const snap = await getDoc(userRef);
-      const bal = snap.data().balance || 0;
-      if (amount > bal) return alert("Balance kam hai");
-      await updateDoc(userRef, { balance: increment(-amount) });
+      const bal = snap.data().coins || 0;
+      if (coins > bal) return alert("Aapke paas itne coins nahi hain");
+
+      await updateDoc(userRef, { coins: increment(-coins) });
+      await addDoc(collection(db, "withdrawals"), {
+        uid: savedUser.uid, name: savedUser.name, email: savedUser.email,
+        coins, method, details, status: "pending", createdAt: serverTimestamp()
+      });
       await addDoc(collection(db, "transactions"), {
-        uid: savedUser.uid, amount, type: "withdraw", upiId: upi,
+        uid: savedUser.uid, amount: coins, type: "withdraw",
         status: "pending", createdAt: serverTimestamp()
       });
-      alert("Withdrawal request bhej di gayi!");
+      alert("✅ Withdrawal request bhej di gayi!");
       location.reload();
     });
   </script>
