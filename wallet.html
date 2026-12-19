@@ -8,7 +8,6 @@
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
     body { background: #f4f6fa; padding: 15px 15px 80px; color: #1a1a1a; }
 
-    /* Header */
     .wallet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
     .wallet-header h1 { font-size: 22px; font-weight: bold; }
     .wallet-header p { font-size: 13px; color: #666; margin-top: 2px; }
@@ -16,19 +15,22 @@
     .icon-box { background: #e8effc; padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 5px; }
     .icon-box.blue { background: #dbe7ff; color: #1e88e5; font-size: 20px; }
 
-    /* Main Card */
+    .balance-bar { background: linear-gradient(135deg, #1e88e5, #0d47a1); color: white; padding: 20px; border-radius: 18px; text-align: center; margin-bottom: 18px; }
+    .balance-bar p { font-size: 13px; opacity: 0.9; }
+    .balance-bar h1 { font-size: 32px; margin: 5px 0; }
+    .balance-bar .rupee { font-size: 14px; opacity: 0.9; }
+
     .main-card { background: white; border-radius: 18px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); }
     .main-card h2 { font-size: 19px; margin-bottom: 5px; }
     .main-card .sub { font-size: 13px; color: #777; margin-bottom: 18px; }
 
-    /* Withdrawal Grid */
     .withdraw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .method-card {
       background: #fff; border: 1px solid #eef0f4; border-radius: 18px;
       padding: 18px 10px; text-align: center; cursor: pointer;
       transition: all 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.03);
     }
-    .method-card:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.08); }
+    .method-card:hover { transform: translateY(-2px); }
     .method-card.active { border: 2px solid #1e88e5; background: #f0f7ff; }
     .method-icon {
       width: 60px; height: 60px; margin: 0 auto 10px;
@@ -43,7 +45,6 @@
     .method-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
     .method-card p { font-size: 12px; color: #888; }
 
-    /* Withdraw Form */
     .withdraw-form { margin-top: 20px; background: white; padding: 18px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); display: none; }
     .withdraw-form h3 { margin-bottom: 10px; font-size: 16px; }
     .withdraw-form input {
@@ -56,13 +57,6 @@
     }
     .withdraw-form .hint { font-size: 11px; color: #888; text-align: center; margin-top: 8px; }
 
-    /* Balance bar */
-    .balance-bar { background: linear-gradient(135deg, #1e88e5, #0d47a1); color: white; padding: 18px; border-radius: 18px; text-align: center; margin-bottom: 18px; }
-    .balance-bar p { font-size: 13px; opacity: 0.9; }
-    .balance-bar h1 { font-size: 30px; margin: 4px 0; }
-    .balance-bar .rupee { font-size: 14px; opacity: 0.9; }
-
-    /* Bottom Nav */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; background: white;
       display: flex; justify-content: space-around; padding: 8px 0;
@@ -83,8 +77,6 @@
   </div>
 
   <div id="walletContent" style="display:none;">
-
-    <!-- Header -->
     <div class="wallet-header">
       <div>
         <h1>Your Balance</h1>
@@ -96,48 +88,41 @@
       </div>
     </div>
 
-    <!-- Balance -->
     <div class="balance-bar">
       <p>Available Coins</p>
       <h1>🪙 <span id="coins">0</span></h1>
       <div class="rupee">≈ ₹<span id="rupee">0.00</span> (1200 Coins = ₹10)</div>
     </div>
 
-    <!-- Withdrawal Methods -->
     <div class="main-card">
       <h2>Withdrawal Method</h2>
       <p class="sub">Select your preferred payment method</p>
 
       <div class="withdraw-grid">
-        <!-- Google Play -->
         <div class="method-card" onclick="selectMethod('Google Play Gift Card', 1200)">
           <div class="method-icon bg-green">▶️</div>
           <h3>Google Play</h3>
           <p>Min: 1,200</p>
         </div>
 
-        <!-- Amazon Pay -->
         <div class="method-card" onclick="selectMethod('Amazon Pay Gift Card', 1200)">
           <div class="method-icon bg-orange">📦</div>
           <h3>Amazon Pay</h3>
           <p>Min: 1,200</p>
         </div>
 
-        <!-- UPI -->
         <div class="method-card" onclick="selectMethod('UPI', 6500)">
           <div class="method-icon bg-pink">📲</div>
           <h3>UPI</h3>
           <p>Min: 6,500</p>
         </div>
 
-        <!-- PhonePe Gift Card -->
         <div class="method-card" onclick="selectMethod('PhonePe Gift Card', 55000)">
           <div class="method-icon bg-purple">🎁</div>
           <h3>PhonePe Gift Card</h3>
           <p>Min: 55,000</p>
         </div>
 
-        <!-- Flipkart -->
         <div class="method-card" onclick="selectMethod('Flipkart Gift Card', 6000)">
           <div class="method-icon bg-yellow">🛒</div>
           <h3>Flipkart</h3>
@@ -146,7 +131,6 @@
       </div>
     </div>
 
-    <!-- Withdraw Form (opens on card click) -->
     <div id="withdrawForm" class="withdraw-form">
       <h3 id="formTitle">Withdraw</h3>
       <input type="text" id="details" placeholder="UPI ID / Email / Phone" />
@@ -154,10 +138,8 @@
       <button id="submitWithdraw">Request Withdraw</button>
       <p class="hint" id="minHint">Minimum coins will show here</p>
     </div>
-
   </div>
 
-  <!-- Bottom Nav -->
   <div class="bottom-nav" id="bottomNav" style="display:none;">
     <a href="index.html" class="nav-item"><span class="icon">🏠</span>Home</a>
     <a href="tasks.html" class="nav-item"><span class="icon">📋</span>Tasks</a>
@@ -168,7 +150,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getFirestore, doc, getDoc, updateDoc, increment, collection, addDoc, serverTimestamp }
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, collection, addDoc, serverTimestamp }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -181,35 +164,61 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getFirestore(app);
+
     let currentUser = null;
     let selectedMethod = "";
     let selectedMin = 1200;
 
-    (async () => {
-      currentUser = JSON.parse(localStorage.getItem("paisapay_user") || "null");
-      if (!currentUser) {
+    // ✅ Auth ready hone ke baad load karein
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
         document.getElementById("lockMsg").style.display = "block";
         return;
       }
+      currentUser = {
+        uid: user.uid,
+        name: user.displayName || user.email?.split("@")[0] || "User",
+        email: user.email || "",
+        photo: user.photoURL || ""
+      };
+      localStorage.setItem("paisapay_user", JSON.stringify(currentUser));
+
       document.getElementById("walletContent").style.display = "block";
       document.getElementById("bottomNav").style.display = "flex";
 
-      // Balance load
-      const snap = await getDoc(doc(db, "users", currentUser.uid));
-      if (snap.exists()) {
+      await loadBalance();
+    });
+
+    async function loadBalance() {
+      const userRef = doc(db, "users", currentUser.uid);
+      const snap = await getDoc(userRef);
+
+      if (!snap.exists()) {
+        // Document nahi hai to bana do
+        await setDoc(userRef, {
+          uid: currentUser.uid,
+          name: currentUser.name,
+          email: currentUser.email,
+          photo: currentUser.photo,
+          coins: 0, todayEarn: 0, totalEarn: 0, weekEarn: 0,
+          referralCode: "PP" + currentUser.uid.slice(0, 6).toUpperCase(),
+          createdAt: serverTimestamp()
+        });
+        document.getElementById("coins").textContent = "0";
+        document.getElementById("rupee").textContent = "0.00";
+      } else {
         const c = snap.data().coins || 0;
         document.getElementById("coins").textContent = c;
         document.getElementById("rupee").textContent = (c / 120).toFixed(2);
       }
-    })();
+    }
 
-    // Select method
     window.selectMethod = (name, min) => {
       selectedMethod = name;
       selectedMin = min;
 
-      // Highlight selected card
       document.querySelectorAll(".method-card").forEach(c => c.classList.remove("active"));
       event.currentTarget.classList.add("active");
 
@@ -220,8 +229,8 @@
       document.getElementById("coinsInput").value = "";
     };
 
-    // Submit
     document.getElementById("submitWithdraw").addEventListener("click", async () => {
+      if (!currentUser) return alert("Pehle login karein");
       const details = document.getElementById("details").value.trim();
       const coins = parseInt(document.getElementById("coinsInput").value);
 
@@ -231,7 +240,7 @@
 
       const userRef = doc(db, "users", currentUser.uid);
       const snap = await getDoc(userRef);
-      const bal = snap.data().coins || 0;
+      const bal = snap.exists() ? (snap.data().coins || 0) : 0;
       if (coins > bal) return alert("Aapke paas itne coins nahi hain");
 
       await updateDoc(userRef, { coins: increment(-coins) });
