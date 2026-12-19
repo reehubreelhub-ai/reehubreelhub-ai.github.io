@@ -40,6 +40,8 @@
     .send-code-box label { font-size: 12px; color: #1e88e5; font-weight: bold; }
     .send-code-box input { background: white; margin-top: 4px; }
     .proof-img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 8px; margin-top: 8px; border: 1px solid #eee; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; font-weight: bold; }
+    .checkbox-row input { width: auto; margin: 0; }
   </style>
 </head>
 <body>
@@ -82,12 +84,21 @@
         <input id="tTitle" placeholder="Task Title" />
         <input id="tDesc" placeholder="Description" />
         <input id="tReward" type="number" placeholder="Reward in Coins" />
-        <select id="tType">
+        <select id="tType" onchange="toggleYtLink()">
           <option value="ad">Video Ad</option>
           <option value="survey">Survey</option>
           <option value="checkin">Daily Check-in</option>
+          <option value="youtube">YouTube Link</option>
           <option value="custom">Custom</option>
         </select>
+        <input id="tYtLink" placeholder="YouTube Link (https://youtu.be/...)" style="display:none;" />
+        
+        <!-- ✅ New: Photo Proof checkbox -->
+        <div class="checkbox-row">
+          <input type="checkbox" id="tPhotoProof" />
+          <label for="tPhotoProof">📸 Photo Proof Chahiye?</label>
+        </div>
+
         <button id="addTaskBtn">Add Task</button>
         <div id="statusMsg"></div>
       </div>
@@ -216,7 +227,7 @@
     }
 
     // ==========================================
-    // 🔗 SPECIAL LINK
+    // 🔗 SPECIAL LINK (Shortun)
     // ==========================================
     async function loadSpecialLink() {
       const docRef = doc(db, "settings", "specialLink");
@@ -352,21 +363,42 @@
     }
 
     // ==========================================
-    // 📋 TASKS
+    // 📋 TASKS (YouTube + Photo Proof Option)
     // ==========================================
+    window.toggleYtLink = () => {
+      const type = document.getElementById("tType").value;
+      const ytInput = document.getElementById("tYtLink");
+      ytInput.style.display = type === "youtube" ? "block" : "none";
+      if (type !== "youtube") ytInput.value = "";
+    };
+
     document.getElementById("addTaskBtn").addEventListener("click", async () => {
       const title = document.getElementById("tTitle").value.trim();
       const desc = document.getElementById("tDesc").value.trim();
       const reward = parseInt(document.getElementById("tReward").value);
       const type = document.getElementById("tType").value;
+      const ytLink = document.getElementById("tYtLink").value.trim();
+      const photoProof = document.getElementById("tPhotoProof").checked;
+
       if (!title || !desc || !reward) return showStatus("❌ Sab fields bharein", true);
+      if (type === "youtube" && !ytLink) return showStatus("❌ YouTube link daalein", true);
+
       showStatus("⏳ Adding...");
       try {
-        await addDoc(collection(db, "tasks"), { title, desc, reward, type, active: true, createdAt: serverTimestamp() });
+        const taskData = { 
+          title, desc, reward, type, active: true, 
+          photoProof, // ✅ Save photo proof requirement
+          createdAt: serverTimestamp() 
+        };
+        if (type === "youtube") taskData.ytLink = ytLink;
+
+        await addDoc(collection(db, "tasks"), taskData);
         showStatus("✅ Task add ho gaya!");
         document.getElementById("tTitle").value = "";
         document.getElementById("tDesc").value = "";
         document.getElementById("tReward").value = "";
+        document.getElementById("tYtLink").value = "";
+        document.getElementById("tPhotoProof").checked = false;
         loadTasks();
       } catch (err) { showStatus("❌ Error: " + err.message, true); }
     });
@@ -382,7 +414,16 @@
           const t = d.data();
           const div = document.createElement("div");
           div.className = "item";
-          div.innerHTML = `<p><b>${t.title}</b> (${t.type})</p><p>${t.desc}</p><p>🪙 ${t.reward} Coins</p><button class="danger small">Delete</button>`;
+          const ytInfo = t.ytLink ? `<p>🔗 <a href="${t.ytLink}" target="_blank" style="color:#1e88e5;">${t.ytLink}</a></p>` : "";
+          const proofInfo = t.photoProof ? `<p>📸 Photo Proof: <b>Yes</b></p>` : `<p>📸 Photo Proof: <b>No</b></p>`;
+          div.innerHTML = `
+            <p><b>${t.title}</b> (${t.type})</p>
+            <p>${t.desc}</p>
+            <p>🪙 ${t.reward} Coins</p>
+            ${ytInfo}
+            ${proofInfo}
+            <button class="danger small">Delete</button>
+          `;
           div.querySelector("button").onclick = async () => {
             if (confirm("Delete task?")) { await deleteDoc(doc(db, "tasks", d.id)); loadTasks(); }
           };
