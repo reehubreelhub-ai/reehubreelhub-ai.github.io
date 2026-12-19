@@ -11,7 +11,7 @@
     .top-info { font-size: 12px; color: #666; margin-bottom: 12px; }
     .top-info button { background: #dc3545; color: white; border: none; padding: 4px 10px; border-radius: 6px; margin-left: 8px; cursor: pointer; }
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; }
-    .tab { flex: 1; min-width: 90px; padding: 10px 4px; background: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
+    .tab { flex: 1; min-width: 80px; padding: 10px 4px; background: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
     .tab.active { background: #1e88e5; color: white; }
     .section { display: none; }
     .section.active { display: block; }
@@ -31,7 +31,7 @@
     .badge.rejected { background: #f8d7da; color: #721c24; }
     #loginBox { max-width: 350px; margin: 100px auto; background: white; padding: 25px; border-radius: 16px; text-align: center; }
     #adminContent { display: none; }
-    #statusMsg, #redeemStatus { font-size: 13px; margin-top: 8px; padding: 8px; border-radius: 6px; display: none; }
+    #statusMsg, #redeemStatus, #linkStatus { font-size: 13px; margin-top: 8px; padding: 8px; border-radius: 6px; display: none; }
     .status-ok { background: #d4edda; color: #155724; display: block !important; }
     .status-err { background: #f8d7da; color: #721c24; display: block !important; }
     .empty { text-align: center; color: #999; padding: 20px; font-size: 13px; }
@@ -63,6 +63,7 @@
       <button class="tab" onclick="showTab('tasks')">📋 Tasks</button>
       <button class="tab" onclick="showTab('proofs')">📸 Task Proofs</button>
       <button class="tab" onclick="showTab('redeem')">🎁 Redeem</button>
+      <button class="tab" onclick="showTab('specialLink')">🔗 Special Link</button>
       <button class="tab" onclick="showTab('users')">👥 Users</button>
     </div>
 
@@ -93,7 +94,7 @@
       <div id="taskList"></div>
     </div>
 
-    <!-- 📸 TASK PROOFS (NEW) -->
+    <!-- 📸 TASK PROOFS -->
     <div id="proofs" class="section">
       <h4 style="margin-bottom:10px;">📸 Pending Task Proofs</h4>
       <div id="pendingProofs"><p class="empty">Loading...</p></div>
@@ -114,6 +115,18 @@
       <div id="codeList"></div>
     </div>
 
+    <!-- 🔗 SPECIAL LINK (NEW) -->
+    <div id="specialLink" class="section">
+      <div class="card">
+        <h4>🔗 Shortun Link Set Karein</h4>
+        <input id="slLink" placeholder="https://shortun.com/..." />
+        <input id="slCoins" type="number" placeholder="Reward Coins (e.g. 20)" />
+        <button id="saveLinkBtn">Save Link</button>
+        <div id="linkStatus"></div>
+      </div>
+      <div id="currentLink"><p class="empty">Abhi koi link set nahi hai.</p></div>
+    </div>
+
     <!-- 👥 USERS -->
     <div id="users" class="section">
       <button class="danger" id="deleteAllUsersBtn" style="margin-bottom:10px;">🗑️ Delete All Users</button>
@@ -125,7 +138,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, doc, updateDoc, deleteDoc, addDoc, increment, serverTimestamp, query, orderBy }
+    import { getFirestore, collection, getDocs, doc, updateDoc, deleteDoc, addDoc, increment, serverTimestamp, query, orderBy, getDoc, setDoc }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -167,6 +180,7 @@
           loadTasks();
           loadProofs();
           loadCodes();
+          loadSpecialLink();
           loadUsers();
         } else {
           loginMsg.textContent = "⛔ Access Denied! " + user.email;
@@ -195,6 +209,51 @@
       el.textContent = text;
       el.className = isError ? "status-err" : "status-ok";
     }
+    function showLinkStatus(text, isError = false) {
+      const el = document.getElementById("linkStatus");
+      el.textContent = text;
+      el.className = isError ? "status-err" : "status-ok";
+    }
+
+    // ==========================================
+    // 🔗 SPECIAL LINK (Shortun)
+    // ==========================================
+    async function loadSpecialLink() {
+      const docRef = doc(db, "settings", "specialLink");
+      const snap = await getDoc(docRef);
+      const el = document.getElementById("currentLink");
+      if (snap.exists()) {
+        const data = snap.data();
+        document.getElementById("slLink").value = data.link || "";
+        document.getElementById("slCoins").value = data.coins || "";
+        el.innerHTML = `
+          <div class="item">
+            <p>🔗 Link: <b>${data.link}</b></p>
+            <p>🪙 Reward: <b>${data.coins} Coins</b></p>
+          </div>
+        `;
+      } else {
+        el.innerHTML = "<p class='empty'>Abhi koi link set nahi hai.</p>";
+      }
+    }
+
+    document.getElementById("saveLinkBtn").addEventListener("click", async () => {
+      const link = document.getElementById("slLink").value.trim();
+      const coins = parseInt(document.getElementById("slCoins").value);
+
+      if (!link || !coins) return showLinkStatus("❌ Link aur coins daalein", true);
+      showLinkStatus("⏳ Saving...");
+
+      try {
+        await setDoc(doc(db, "settings", "specialLink"), {
+          link, coins, updatedAt: serverTimestamp()
+        });
+        showLinkStatus("✅ Link save ho gaya!");
+        loadSpecialLink();
+      } catch (err) {
+        showLinkStatus("❌ Error: " + err.message, true);
+      }
+    });
 
     // ==========================================
     // 💸 PAYMENTS
@@ -335,7 +394,7 @@
     }
 
     // ==========================================
-    // 📸 TASK PROOFS (NEW)
+    // 📸 TASK PROOFS
     // ==========================================
     async function loadProofs() {
       const pendingList = document.getElementById("pendingProofs");
@@ -375,7 +434,6 @@
         pendingList.innerHTML = pendingHtml || "<p class='empty'>Koi pending proof nahi.</p>";
         historyList.innerHTML = historyHtml || "<p class='empty'>Abhi koi history nahi.</p>";
 
-        // Bind approve/reject
         document.querySelectorAll("#pendingProofs button").forEach(btn => {
           btn.onclick = async () => {
             const id = btn.dataset.id;
@@ -384,7 +442,6 @@
 
             if (act === "approve") {
               if (!confirm(`Approve karna hai? ${pData.reward} Coins add honge.`)) return;
-              // Coins add karo
               await updateDoc(doc(db, "users", pData.uid), {
                 coins: increment(pData.reward),
                 todayEarn: increment(pData.reward),
